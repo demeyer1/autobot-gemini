@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+# mac-freeze-guard: Fast on-demand check (and optional safe cleanup with --fix)
+# for macOS GUI-freeze and CUA-slowdown root causes on Apple Silicon workstations.
+set -euo pipefail
+
+FIX=0
+if [[ "${1:-}" == "--fix" ]]; then
+  FIX=1
+elif [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  cat <<'EOF'
+Usage: mac-freeze-guard [--fix]
+
+Checks for the root causes of macOS GUI lockups and CUA slowdowns:
+  1. Swap / VM compressor / free RAM pressure
+  2. Docker Desktop VM RAM cap & AutoStart
+  3. Synchronous intercepting CGEventTaps (e.g. competing desktop agents)
+  4. WindowServer window bloat (orphaned preview instances)
+  5. Runaway orphaned CPU processes (PPID=1, >80% CPU)
+  6. Low Power Mode enabled on AC power
+  7. cua-driver health, fast_path, and cursor animation settings
+
+With --fix: applies safe, non-destructive remediations (stops competing CGEventTap
+services, re-applies cua-driver fast_path/cursor settings, runs doctor --fix).
+EOF
+  exit 0
+fi
+
+CUA="${CUA_DRIVER_BIN:-${HOME}/.local/bin/cua-driver}"
+DOCKER_SETTINGS="${HOME}/Library/Group Containers/group.com.docker/settings-store.json"
+ISSUES=0
+
+warn() { echo "[WARN] $*"; ISSUES=$((ISSUES + 1)); }
+ok()   { echo "[ OK ] $*"; }
+
+echo "=== mac-freeze-guard ($(date '+%Y-%m-%d %H:%M:%S')) ==="
+
+# 1. Memory & Swap
+SWAP_USED_MB=$(sysctl -n vm.swapusage | awk '{for(i=1;i<=NF;i++) if($i=="used"){gsub(/M/,"",$(i+2)); printf "%d", $(i+2)}}')
+MEM_FREE_PCT=$(memory_pressure -Q 2>/dev/null | awk '/free percentage/{gsub(/%/,"",$NF); print $NF}' || echo "0")
+if (( SWAP_USED_MB > 8192 )); then
+  warn "High swap usage: ${SWAP_USED_MB} MB (free memory ${MEM_FREE_PCT}%)"
+else
+  ok "Swap ${SWAP_USED_MB} MB, memory free ${MEM_FREE_PCT}%"
+fi
+
+# 2. Docker settings & VM
+if [[ -f "$DOCKER_SETTINGS" ]]; then
+  DOCKER_INFO=$(python3 - "$DOCKER_SETTINGS" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    d = json.load(f)
+print(f"{d.get('AutoStart')} {d.get('MemoryMiB')}")
+PY
+)
+  D_AUTO=$(echo "$DOCKER_INFO" | awk '{print $1}')
+  D_MEM=$(echo "$DOCKER_INFO" | awk '{print $2}')
+  if [[ "$D_AUTO" == "True" ]] || (( D_MEM > 16384 )); then
+    warn "Docker config risky: AutoStart=${D_AUTO}, MemoryMiB=${D_MEM}"
+  else
+    ok "Docker config safe: AutoStart=${D_AUTO}, MemoryMiB=${D_MEM}"
+  fi
+fi
+if pgrep -f 'Virtualization\.VirtualMachine' >/dev/null 2>&1; then
+  VM_MEM=$(top -l 1 -pid "$(pgrep -f 'Virtualization\.VirtualMachine' | head -n1)" -stats mem | tail -n1 | tr -d ' ')
+  warn "Virtualization VM is running (footprint: ${VM_MEM})"
+else
+  ok "No Virtualization VM running"
+fi
+
+# 3. Active intercepting CGEventTaps & SkyComputerUseService
+if pgrep -x SkyComputerUseService >/dev/null 2>&1; then
+  warn "SkyComputerUseService is running — installs synchronous intercepting CGEventTaps"
+  if (( FIX == 1 )); then
+    pkill -TERM -x SkyComputerUseService && echo "       -> Sent SIGTERM to SkyComputerUseService"
+  fi
+else
+  ok "SkyComputerUseService not running"
+fi
+
+TAP_OUT=$(swift - <<'SWIFT' 2>/dev/null || echo "0 0"
+import CoreGraphics
+var n: UInt32 = 0
+CGGetEventTapList(0, nil, &n)
+var taps = [CGEventTapInformation](repeating: CGEventTapInformation(), count: Int(n))
+if n > 0 { CGGetEventTapList(n, &taps, &n) }
+let activeIntercept = taps.filter { $0.enabled && $0.options.rawValue == 0 }
+print("\(n) \(activeIntercept.count)")
+SWIFT
+)
+TAP_TOTAL=$(echo "$TAP_OUT" | awk '{print $1}')
+TAP_INTERCEPT=$(echo "$TAP_OUT" | awk '{print $2}')
+if (( TAP_INTERCEPT > 0 )); then
+  warn "Active intercepting CGEventTaps: ${TAP_INTERCEPT} (total ${TAP_TOTAL})"
+else
+  ok "CGEventTaps clean: 0 intercepting (${TAP_TOTAL} passive total)"
+fi
+
+# 4. WindowServer window bloat
+WIN_INFO=$(swift - <<'SWIFT' 2>/dev/null || echo "0 none 0"
+import CoreGraphics
+import Foundation
+if let all = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] {
+    var counts: [String: Int] = [:]
+    for w in all {
+        let o = w[kCGWindowOwnerName as String] as? String ?? "?"
+        counts[o, default: 0] += 1
+    }
+    let top = counts.max(by: { $0.value < $1.value })
+    print("\(all.count) \(top?.key.replacingOccurrences(of: " ", with: "_") ?? "none") \(top?.value ?? 0)")
+} else {
+    print("0 none 0")
+}
+SWIFT
+)
+WIN_TOTAL=$(echo "$WIN_INFO" | awk '{print $1}')
+WIN_TOP_APP=$(echo "$WIN_INFO" | awk '{print $2}')
+WIN_TOP_CNT=$(echo "$WIN_INFO" | awk '{print $3}')
+if (( WIN_TOTAL > 350 || WIN_TOP_CNT > 100 )); then
+  warn "WindowServer bloat: ${WIN_TOTAL} total windows (top: ${WIN_TOP_APP}=${WIN_TOP_CNT})"
+else
+  ok "WindowServer windows: ${WIN_TOTAL} total (top: ${WIN_TOP_APP}=${WIN_TOP_CNT})"
+fi
+
+# 5. Runaway orphaned CPU processes (PPID=1, >80% CPU)
+ORPHANS=$(ps -A -o pid,ppid,%cpu,etime,comm | awk 'NR>1 && $2==1 && $3+0>=80 && $5 !~ /WindowServer|kernel_task/ {print $1":"$5"("$3"%," $4")"}')
+if [[ -n "$ORPHANS" ]]; then
+  warn "Runaway PPID=1 CPU process(es): $(echo "$ORPHANS" | tr '\n' ' ')"
+else
+  ok "No runaway orphaned (PPID=1) CPU processes"
+fi
+
+# 6. Low Power Mode on AC
+ON_AC=$(pmset -g batt | grep -c "AC Power" || true)
+LPM=$(pmset -g | awk '/lowpowermode/{print $2}')
+if (( ON_AC > 0 )) && [[ "${LPM:-0}" == "1" ]]; then
+  warn "Low Power Mode is ON while plugged into AC power (fix: sudo pmset -c lowpowermode 0)"
+else
+  ok "Power mode normal (lowpowermode=${LPM:-0})"
+fi
+
+# 7. cua-driver health & speed config
+if [[ -x "$CUA" ]]; then
+  CUA_JSON=$("$CUA" config show 2>/dev/null || echo "{}")
+  CUA_CHECK=$(python3 - "$CUA_JSON" <<'PY'
+import json, sys
+try:
+    d = json.loads(sys.argv[1])
+except Exception:
+    print("ERR")
+    sys.exit(0)
+ver = d.get("version", "?")
+fp = d.get("fast_path", "off")
+cur = d.get("cursor", {})
+timing = cur.get("motion", {}).get("timing", "?")
+flt = cur.get("float", True)
+halo = cur.get("halo", True)
+bad = []
+if fp != "on": bad.append(f"fast_path={fp}")
+if timing != "native": bad.append(f"timing={timing}")
+if flt is not False: bad.append(f"float={flt}")
+if halo is not False: bad.append(f"halo={halo}")
+print(f"OK {ver}" if not bad else f"WARN {ver} " + ",".join(bad))
+PY
+)
+  if [[ "$CUA_CHECK" == OK* ]]; then
+    ok "cua-driver ${CUA_CHECK#OK } fast_path=on, cursor animations off"
+  else
+    warn "cua-driver config suboptimal: ${CUA_CHECK}"
+    if (( FIX == 1 )); then
+      "$CUA" config set fast_path on >/dev/null 2>&1 || true
+      "$CUA" config set cursor.motion.timing native >/dev/null 2>&1 || true
+      "$CUA" config set cursor.float off >/dev/null 2>&1 || true
+      "$CUA" config set cursor.halo off >/dev/null 2>&1 || true
+      "$CUA" config set cursor.rotate off >/dev/null 2>&1 || true
+      "$CUA" doctor --fix >/dev/null 2>&1 || true
+      echo "       -> Re-applied cua-driver fast settings and ran doctor --fix"
+    fi
+  fi
+fi
+
+echo "=== Summary: ${ISSUES} warning(s) ==="
+exit 0

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILL_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+if [[ "${1:-}" == "--bootstrap-venv" ]]; then
+  if command -v uv >/dev/null 2>&1; then
+    uv venv --python ">=3.11" "$SKILL_ROOT/.venv"
+    uv pip install --python "$SKILL_ROOT/.venv/bin/python" -r "$SKILL_ROOT/requirements.txt"
+  else
+    python3 -m venv "$SKILL_ROOT/.venv"
+    "$SKILL_ROOT/.venv/bin/python" -m pip install --upgrade pip
+    "$SKILL_ROOT/.venv/bin/python" -m pip install -r "$SKILL_ROOT/requirements.txt"
+  fi
+  echo "dfam-h2d-production .venv bootstrapped at $SKILL_ROOT/.venv"
+  exit 0
+fi
+
+PY_EXEC="$SKILL_ROOT/.venv/bin/python"
+if [[ ! -x "$PY_EXEC" ]]; then
+  PY_EXEC="$(command -v python3 || echo /usr/bin/python3)"
+fi
+
+PYTHONPATH="$SCRIPT_DIR${PYTHONPATH:+:$PYTHONPATH}" exec "$PY_EXEC" -m dfam_engine.cli "$@"

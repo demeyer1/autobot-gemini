@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "autobot-orcaslicer-mcp"
+version = "2.1.1"
+description = "Headless OrcaSlicer & Bambu Lab MCP server with ZCRO v2 .opc preset resolution, STL/3MF inspection, isolated plate slicing, 9-check verification, and 3-axis non-planar conical slicing."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "mcp>=1.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+python_files = ["test_*.py"]
+addopts = "-q -p no:cacheprovider"

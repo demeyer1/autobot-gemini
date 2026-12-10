@@ -1,0 +1,198 @@
+solid SledWedge_Z20
+  facet normal -1.000000 0.000000 0.000000
+    outer loop
+      vertex -61.620251 0.000000 8.859696
+      vertex -61.620251 0.000000 14.207013
+      vertex -61.620251 4.382507 14.207013
+    endloop
+  endfacet
+  facet normal -1.000000 0.000000 0.000000
+    outer loop
+      vertex -61.620251 0.000000 8.859696
+      vertex -61.620251 4.382507 14.207013
+      vertex -61.620251 3.000000 8.859696
+    endloop
+  endfacet
+  facet normal 0.000000 0.968165 -0.250312
+    outer loop
+      vertex -61.620251 3.000000 8.859696
+      vertex -61.620251 4.382507 14.207013
+      vertex 61.620251 4.382507 14.207013
+    endloop
+  endfacet
+  facet normal 0.000000 0.968165 -0.250312
+    outer loop
+      vertex -61.620251 3.000000 8.859696
+      vertex 61.620251 4.382507 14.207013
+      vertex 61.620251 3.000000 8.859696
+    endloop
+  endfacet
+  facet normal 1.000000 0.000000 -0.000000
+    outer loop
+      vertex 61.620251 3.000000 8.859696
+      vertex 61.620251 4.382507 14.207013
+      vertex 61.620251 0.000000 14.207013
+    endloop
+  endfacet
+  facet normal 1.000000 0.000000 0.000000
+    outer loop
+      vertex 61.620251 3.000000 8.859696
+      vertex 61.620251 0.000000 14.207013
+      vertex 61.620251 0.000000 8.859696
+    endloop
+  endfacet
+  facet normal 0.000000 -1.000000 0.000000
+    outer loop
+      vertex 61.620251 0.000000 8.859696
+      vertex 61.620251 0.000000 14.207013
+      vertex -61.620251 0.000000 14.207013
+    endloop
+  endfacet
+  facet normal 0.000000 -1.000000 0.000000
+    outer loop
+      vertex 61.620251 0.000000 8.859696
+      vertex -61.620251 0.000000 14.207013
+      vertex -61.620251 0.000000 8.859696
+    endloop
+  endfacet
+  facet normal 0.000000 0.000000 -1.000000
+    outer loop
+      vertex -61.620251 3.000000 0.000000
+      vertex 61.620251 3.000000 0.000000
+      vertex 61.620251 0.000000 0.000000
+    endloop
+  endfacet
+  facet normal 0.000000 0.000000 -1.000000
+    outer loop
+      vertex -61.620251 3.000000 0.000000
+      vertex 61.620251 0.000000 0.000000
+      vertex -61.620251 0.000000 0.000000
+    endloop
+  endfacet
+  facet normal -1.000000 0.000000 0.000000
+    outer loop
+      vertex -61.620251 4.382507 14.207013
+      vertex -61.620251 0.000000 14.207013
+      vertex -61.620251 0.000000 20.000000
+    endloop
+  endfacet
+  facet normal -1.000000 0.000000 0.000000
+    outer loop
+      vertex -61.620251 4.382507 14.207013
+      vertex -61.620251 0.000000 20.000000
+      vertex -61.620251 9.335541 20.000000
+    endloop
+  endfacet
+  facet normal 0.000000 0.000000 1.000000
+    outer loop
+      vertex 61.620251 9.335541 20.000000
+      vertex -61.620251 9.335541 20.000000
+      vertex -61.620251 0.000000 20.000000
+    endloop
+  endfacet
+  facet normal 0.000000 0.000000 1.000000
+    outer loop
+      vertex 61.620251 9.335541 20.000000
+      vertex -61.620251 0.000000 20.000000
+      vertex 61.620251 0.000000 20.000000
+    endloop
+  endfacet
+  facet normal 0.000000 -1.000000 0.000000
+    outer loop
+      vertex -61.620251 0.000000 14.207013
+      vertex 61.620251 0.000000 14.207013
+      vertex 61.620251 0.000000 20.000000
+    endloop
+  endfacet
+  facet normal 0.000000 -1.000000 0.000000
+    outer loop
+      vertex -61.620251 0.000000 14.207013
+      vertex 61.620251 0.000000 20.000000
+      vertex -61.620251 0.000000 20.000000
+    endloop
+  endfacet
+  facet normal 0.000000 0.760059 -0.649854
+    outer loop
+      vertex 61.620251 4.382507 14.207013
+      vertex -61.620251 4.382507 14.207013
+      vertex -61.620251 9.335541 20.000000
+    endloop
+  endfacet
+  facet normal 0.000000 0.760059 -0.649854
+    outer loop
+      vertex 61.620251 4.382507 14.207013
+      vertex -61.620251 9.335541 20.000000
+      vertex 61.620251 9.335541 20.000000
+    endloop
+  endfacet
+  facet normal 1.000000 0.000000 0.000000
+    outer loop
+      vertex 61.620251 0.000000 14.207013
+      vertex 61.620251 4.382507 14.207013
+      vertex 61.620251 9.335541 20.000000
+    endloop
+  endfacet
+  facet normal 1.000000 0.000000 0.000000
+    outer loop
+      vertex 61.620251 0.000000 14.207013
+      vertex 61.620251 9.335541 20.000000
+      vertex 61.620251 0.000000 20.000000
+    endloop
+  endfacet
+  facet normal 0.000000 -1.000000 0.000000
+    outer loop
+      vertex 61.620251 0.000000 0.000000
+      vertex 61.620251 0.000000 8.859696
+      vertex -61.620251 0.000000 8.859696
+    endloop
+  endfacet
+  facet normal 0.000000 -1.000000 0.000000
+    outer loop
+      vertex 61.620251 0.000000 0.000000
+      vertex -61.620251 0.000000 8.859696
+      vertex -61.620251 0.000000 0.000000
+    endloop
+  endfacet
+  facet normal 1.000000 0.000000 -0.000000
+    outer loop
+      vertex 61.620251 3.000000 0.000000
+      vertex 61.620251 3.000000 8.859696
+      vertex 61.620251 0.000000 8.859696
+    endloop
+  endfacet
+  facet normal 1.000000 0.000000 0.000000
+    outer loop
+      vertex 61.620251 3.000000 0.000000
+      vertex 61.620251 0.000000 8.859696
+      vertex 61.620251 0.000000 0.000000
+    endloop
+  endfacet
+  facet normal 0.000000 1.000000 0.000000
+    outer loop
+      vertex -61.620251 3.000000 0.000000
+      vertex -61.620251 3.000000 8.859696
+      vertex 61.620251 3.000000 8.859696
+    endloop
+  endfacet
+  facet normal 0.000000 1.000000 0.000000
+    outer loop
+      vertex -61.620251 3.000000 0.000000
+      vertex 61.620251 3.000000 8.859696
+      vertex 61.620251 3.000000 0.000000
+    endloop
+  endfacet
+  facet normal -1.000000 0.000000 0.000000
+    outer loop
+      vertex -61.620251 0.000000 0.000000
+      vertex -61.620251 0.000000 8.859696
+      vertex -61.620251 3.000000 8.859696
+    endloop
+  endfacet
+  facet normal -1.000000 0.000000 0.000000
+    outer loop
+      vertex -61.620251 0.000000 0.000000
+      vertex -61.620251 3.000000 8.859696
+      vertex -61.620251 3.000000 0.000000
+    endloop
+  endfacet
+endsolid SledWedge_Z20

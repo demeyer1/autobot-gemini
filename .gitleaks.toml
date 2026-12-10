@@ -1,0 +1,14 @@
+title = "autobot-gemini gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "64-char lowercase hex SHA-256 file checksums inside release-manifest.json"
+paths = ['''^release-manifest\.json$''']
+regexes = ['''[0-9a-f]{64}''']
+
+[[allowlists]]
+description = "Literal software product name OrcaSlicer/Bambu in JSON-LD SoftwareApplication description"
+paths = ['''^docs/index\.html$''']
+regexes = ['''OrcaSlicer/Bambu''']

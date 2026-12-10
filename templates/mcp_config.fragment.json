@@ -1,0 +1,72 @@
+{
+  "mcpServers": {
+    "cua-driver": {
+      "command": "{{HOME}}/.local/bin/cua-driver",
+      "args": [
+        "mcp",
+        "--socket",
+        "{{HOME}}/Library/Caches/cua-driver/cua-driver.sock"
+      ],
+      "env": {
+        "CUA_DRIVER_PERMISSION_MODE": "{{CUA_PERMISSION_MODE}}",
+        "CUA_DRIVER_ALLOW_BRIEF_FOREGROUND": "1",
+        "CUA_DRIVER_RS_TELEMETRY_ENABLED": "0"
+      },
+      "timeoutSeconds": -1,
+      "tools": {
+        "start_session": { "eager": true },
+        "end_session": { "eager": true },
+        "set_agent_cursor_enabled": { "eager": true },
+        "list_apps": { "eager": true },
+        "list_windows": { "eager": true },
+        "get_window_state": { "eager": true },
+        "get_desktop_state": { "eager": true },
+        "click": { "eager": true },
+        "type_text": { "eager": true },
+        "set_value": { "eager": true },
+        "press_key": { "eager": true },
+        "hotkey": { "eager": true },
+        "scroll": { "eager": true },
+        "run_steps": { "eager": true },
+        "run_script": { "eager": true },
+        "invoke_menu": { "eager": true },
+        "bring_to_front": { "eager": true },
+        "browser_prepare": { "eager": true },
+        "get_browser_state": { "eager": true },
+        "browser_click": { "eager": true },
+        "browser_type": { "eager": true },
+        "browser_set_input_files": { "eager": true }
+      }
+    },
+    "orcaslicer": {
+      "command": "{{HOME}}/.gemini/config/mcp_servers/orcaslicer-mcp/.venv/bin/python",
+      "args": [
+        "{{HOME}}/.gemini/config/mcp_servers/orcaslicer-mcp/server.py"
+      ],
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      }
+    },
+    "api-brain": {
+      "command": "{{HOME}}/.gemini/config/mcp_servers/api-brain-mcp/.venv/bin/python",
+      "args": [
+        "{{HOME}}/.gemini/config/mcp_servers/api-brain-mcp/server.py"
+      ],
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      },
+      "timeoutSeconds": 2400,
+      "tools": {
+        "api_brain_run": { "eager": true },
+        "api_brain_start": { "eager": true },
+        "api_brain_poll": { "eager": true },
+        "api_brain_cancel": { "eager": true },
+        "api_brain_session_pin": { "eager": true },
+        "api_brain_status": { "eager": true },
+        "api_brain_set_budget": { "eager": true },
+        "api_brain_ping": { "eager": true },
+        "api_brain_turn_stats": { "eager": true }
+      }
+    }
+  }
+}

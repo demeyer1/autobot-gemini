@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090d16"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#111d38"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect x="64" y="56" width="230" height="38" rx="19" fill="#172554" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="179" y="81" fill="#93c5fd" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="middle">v2.1.1  •  MIT  •  macOS</text>
+  <text x="64" y="176" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="70" font-weight="800" letter-spacing="-1.5">autobot-gemini</text>
+  <rect x="64" y="198" width="240" height="5" rx="2.5" fill="url(#accent)"/>
+  <text x="64" y="258" fill="#cbd5e1" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="30" font-weight="500">One-Prompt Antigravity Power Stack for macOS</text>
+  <g font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="21">
+    <rect x="64" y="310" width="365" height="122" rx="14" fill="#121c30" stroke="#243554" stroke-width="1.5"/>
+    <text x="90" y="352" fill="#60a5fa" font-weight="700">Budget-Capped API Brain</text>
+    <text x="90" y="384" fill="#94a3b8" font-size="18">Gemini 4 Neon &amp; Carbon MCP</text>
+    <text x="90" y="410" fill="#94a3b8" font-size="18">Flex -50% + Anti-Stall Streaming</text>
+
+    <rect x="456" y="310" width="365" height="122" rx="14" fill="#121c30" stroke="#243554" stroke-width="1.5"/>
+    <text x="482" y="352" fill="#34d399" font-weight="700">Signed CUA + Chrome CDP</text>
+    <text x="482" y="384" fill="#94a3b8" font-size="18">Official trycua/cua Bootstrap</text>
+    <text x="482" y="410" fill="#94a3b8" font-size="18">AX Tokens + Atomic Upgrades</text>
+
+    <rect x="848" y="310" width="368" height="122" rx="14" fill="#121c30" stroke="#243554" stroke-width="1.5"/>
+    <text x="874" y="352" fill="#a78bfa" font-weight="700">OrcaSlicer + Crons + QA</text>
+    <text x="874" y="384" fill="#94a3b8" font-size="18">Bambu H2D Ejection &amp; DfAM</text>
+    <text x="874" y="410" fill="#94a3b8" font-size="18">Launchd Crons + Visual QA Gate</text>
+  </g>
+  <rect x="64" y="476" width="1152" height="96" rx="14" fill="#070b13" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="96" y="516" fill="#10b981" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700">$ Paste 1 prompt into Antigravity → Interactive Welcome + Keychain Setup + Ready in 60s</text>
+  <text x="96" y="550" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="19">github.com/demeyer1/autobot-gemini   •   Fail-Closed Privacy Gate   •   Zero-Downtime Rollback</text>
+</svg>

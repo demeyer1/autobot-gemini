@@ -1,0 +1,70 @@
+name: CI — Privacy Gate & Test Suite
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  privacy-and-tests:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository (full history for scan)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Tier-3A Fail-Closed Privacy & Security Gate
+        run: python3 security/privacy_gate.py --root . --git-history
+
+      - name: Syntax-check all shell scripts
+        run: |
+          bash -n bin/agy-cron-ctl.sh
+          bash -n bin/agy-cron-dispatch.sh
+          bash -n bin/mac-freeze-guard
+          bash -n deploy/bootstrap_cua_driver.sh
+
+      - name: Install api-brain-mcp + orcaslicer-mcp test dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r mcp_servers/api-brain-mcp/requirements.lock pytest
+          python3 -m pip install -r mcp_servers/orcaslicer-mcp/requirements.lock
+
+      - name: Run api-brain-mcp offline pytest suite
+        env:
+          API_BRAIN_DB_PATH: ${{ runner.temp }}/ledger.db
+          API_BRAIN_CHECKPOINTS_DIR: ${{ runner.temp }}/ckpts
+          API_BRAIN_JOBS_DIR: ${{ runner.temp }}/jobs
+          API_BRAIN_GEMINI_API_KEY: dummy-ci-key
+        run: |
+          cd mcp_servers/api-brain-mcp
+          python3 -m pytest -q -p no:cacheprovider test_api_brain.py
+
+      - name: Run orcaslicer-mcp offline pytest suite
+        run: |
+          cd mcp_servers/orcaslicer-mcp
+          python3 -m pytest -q -p no:cacheprovider test_orcaslicer.py
+
+      - name: Run high-speed-text-triage synthetic self-test
+        run: python3 skills/high-speed-text-triage/scripts/triage_messages.py self-test
+
+      - name: Run hermetic clean-room install, upgrade & rollback simulation
+        run: |
+          FAKE_HOME="${{ runner.temp }}/clean_home"
+          mkdir -p "$FAKE_HOME/.gemini/config"
+          printf '{"mcpServers":{"custom-db":{"command":"/usr/local/bin/custom-db"}}}\n' > "$FAKE_HOME/.gemini/config/mcp_config.json"
+          printf '# Custom User Rules\nKeep my personal rule intact.\n' > "$FAKE_HOME/.gemini/config/GEMINI.md"
+          HOME="$FAKE_HOME" python3 deploy/install_or_upgrade.py --prepare-and-cutover-code --skip-cua --skip-venv --skip-rg --skip-tests
+          HOME="$FAKE_HOME" python3 deploy/install_or_upgrade.py --cutover-docs --skip-restart-check
+          grep -q 'custom-db' "$FAKE_HOME/.gemini/config/mcp_config.json"
+          grep -q 'Keep my personal rule intact.' "$FAKE_HOME/.gemini/config/GEMINI.md"
+          HOME="$FAKE_HOME" python3 deploy/install_or_upgrade.py --rollback --unlock
+          grep -q 'custom-db' "$FAKE_HOME/.gemini/config/mcp_config.json"
+          ! grep -q 'BEGIN AUTOBOT-GEMINI' "$FAKE_HOME/.gemini/config/GEMINI.md"

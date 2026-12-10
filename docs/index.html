@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>autobot-gemini — One-Prompt Antigravity macOS Power Stack (CUA Driver + Budget-Capped Gemini 4 API Brain)</title>
+  <meta name="description" content="Install CUA desktop/Chrome CDP automation, budget-capped anti-stall Gemini 4 API Brain MCP routing (Flex -50% auto-throttling), OrcaSlicer/Bambu H2D workflows, and atomic upgrades in Antigravity with one prompt." />
+  <link rel="canonical" href="https://demeyer1.github.io/autobot-gemini/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="autobot-gemini — One-Prompt Antigravity macOS Power Stack" />
+  <meta property="og:description" content="Signed CUA Driver + Budget-Capped Gemini 4 API Brain v2.1.1 + OrcaSlicer/Bambu H2D MCP + Autonomous Launchd Crons + Zero-Downtime Upgrades." />
+  <meta property="og:url" content="https://demeyer1.github.io/autobot-gemini/" />
+  <meta property="og:image" content="https://raw.githubusercontent.com/demeyer1/autobot-gemini/main/assets/social-preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="autobot-gemini — One-Prompt Antigravity macOS Power Stack" />
+  <meta name="twitter:description" content="Budget-capped Gemini 4 API Brain v2.1.1 + CUA Driver + OrcaSlicer/Bambu H2D MCP + Atomic Upgrades for macOS Antigravity." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "autobot-gemini",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "macOS 13+",
+        "softwareVersion": "2.1.1",
+        "license": "https://opensource.org/licenses/MIT",
+        "codeRepository": "https://github.com/demeyer1/autobot-gemini",
+        "url": "https://demeyer1.github.io/autobot-gemini/",
+        "description": "One-prompt macOS Antigravity power stack with signed CUA desktop/Chrome CDP automation, budget-capped anti-stall Gemini 4 API Brain MCP routing, OrcaSlicer/Bambu Lab H2D orchestration, and atomic zero-downtime upgrades.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "HowTo",
+        "name": "How to install autobot-gemini in Antigravity with one prompt",
+        "step": [
+          { "@type": "HowToStep", "name": "Copy the single-prompt installer", "text": "Copy the one-prompt installer block from the autobot-gemini README or landing page." },
+          { "@type": "HowToStep", "name": "Paste into Antigravity on macOS", "text": "Antigravity clones the tagged release, verifies SHA-256 manifest hashes, bootstraps signed cua-driver and isolated Python venvs, runs offline pytest, and atomically merges configs." },
+          { "@type": "HowToStep", "name": "Complete the 60-second welcome wizard", "text": "The antigravity-welcome skill captures your Gemini API key via a native macOS hidden-input dialog into Keychain and configures your daily spend cap and Flex -50% threshold." }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does autobot-gemini cap Gemini API spend in Antigravity?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Keep uncapped BYOK off and route flagged prompts through api-brain MCP. A local SQLite WAL ledger enforces your daily hard cap (default $10/day), automatically shifts to half-price Flex (-50%) at 80%, and falls back cleanly to $0 Ultra at 100%."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does api-brain v2.1.1 prevent MCP stalls?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "api-brain v2.1.1 uses async client.aio streaming with per-chunk idle watchdogs, sub-second cancellation unblock, live heartbeat polling, automatic Flex-to-Standard upgrades on stall or thinking drop, and guaranteed cheap wrap-up turns."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will installing autobot-gemini overwrite existing MCP servers or GEMINI.md rules?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The merger snapshots all live files for instant rollback, touches only cua-driver, api-brain, and optional orcaslicer entries in mcp_config.json, and updates only its fenced block in GEMINI.md."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root { --bg: #0b0f17; --card: #121826; --border: #23304a; --text: #eef2ff; --muted: #9aa7c2; --accent: #3b82f6; --green: #10b981; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 48px 20px 80px; }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(59,130,246,0.16); color: #93c5fd; font-size: 13px; font-weight: 600; border: 1px solid rgba(59,130,246,0.35); }
+    h1 { font-size: clamp(2rem, 4.5vw, 3.1rem); line-height: 1.12; margin: 16px 0 14px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 1.12rem; max-width: 720px; margin: 0 0 28px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 36px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font-weight: 600; text-decoration: none; cursor: pointer; border: 1px solid var(--border); font-size: 15px; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-secondary { background: var(--card); color: var(--text); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 24px; }
+    pre { margin: 14px 0 0; padding: 16px; background: #070a11; border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; white-space: pre-wrap; font-size: 13.5px; color: #dbeafe; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 24px 0; }
+    .card h3 { margin-top: 0; font-size: 1.05rem; }
+    .card p { margin-bottom: 0; color: var(--muted); font-size: 0.95rem; }
+    footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    footer a { color: #93c5fd; text-decoration: none; }
+    .ok { color: var(--green); font-weight: 600; margin-left: 10px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <span class="badge">v2.1.1 &bull; MIT Open Source &bull; macOS Antigravity</span>
+    <h1>One-Prompt Antigravity Power Stack for macOS</h1>
+    <p class="sub">Signed <strong>CUA Driver</strong> desktop &amp; Chrome CDP control, <strong>budget-capped Gemini 4 API Brain</strong> (<code>Flex -50%</code> auto-throttling + anti-stall async streaming), <strong>OrcaSlicer + Bambu H2D</strong> headless 3D-printing workflows, restart-proof <code>launchd</code> crons, and zero-downtime atomic upgrades.</p>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/demeyer1/autobot-gemini">Star on GitHub &rarr;</a>
+      <a class="btn btn-secondary" href="https://github.com/demeyer1/autobot-gemini/releases/latest">Latest Release (v2.1.1)</a>
+      <a class="btn btn-secondary" href="https://raw.githubusercontent.com/demeyer1/autobot-gemini/main/llms.txt">llms.txt</a>
+    </div>
+
+    <section class="card" id="install">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <h2 style="margin:0;font-size:1.25rem;">⚡ Single-Prompt Install (or Upgrade)</h2>
+        <div>
+          <button class="btn btn-primary" id="copyBtn" type="button" style="padding:8px 14px;font-size:14px;">Copy Install Prompt</button>
+          <span class="ok" id="copyMsg" aria-live="polite"></span>
+        </div>
+      </div>
+      <pre id="installPrompt">Install or upgrade autobot-gemini (cua-driver + api-brain v2.1.1 MCP + optional orcaslicer MCP + routing, automation &amp; onboarding skills) from https://github.com/demeyer1/autobot-gemini (latest release tag):
+
+1. Clone or fetch the latest tagged release of `https://github.com/demeyer1/autobot-gemini.git` into `~/.cache/autobot-gemini/repo`, checkout the latest `v*` tag, and verify `release-manifest.json` SHA-256 checksums before executing anything.
+2. Run `python3 deploy/install_or_upgrade.py --prepare-and-cutover-code --self-cid "&lt;Conversation ID&gt;"` to verify macOS + Python &gt;=3.11, bootstrap signed `cua-driver` (&gt;=0.70.0), optional `ripgrep`, and isolated `.venv` environments, snapshot live configs without clobbering existing MCPs or rules, run offline `pytest`, and atomically cut over code + configs.
+3. Check `api_brain_status`: if upgrading an already-running `api-brain`, pause and ask me to restart `api-brain` in Customizations -&gt; MCP Servers and confirm `code_stale: false`; then run `python3 deploy/install_or_upgrade.py --cutover-docs`.
+4. Immediately load the `antigravity-welcome` skill and guide me through the warm welcome, hidden-input macOS Keychain API key setup, and daily budget preferences.</pre>
+    </section>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Hard Daily Wallet Cap + Flex -50%</h3>
+        <p>Keychain-only Gemini auth, SQLite WAL ledger, automatic shift to half-price Flex at 80%, and seamless fallback to $0 Ultra at 100%—zero uncapped BYOK surprises.</p>
+      </div>
+      <div class="card">
+        <h3>Anti-Stall Streaming Engine</h3>
+        <p>Async <code>client.aio</code> streaming watchdogs unblock stalled sockets in &lt;1s, stream live chunk heartbeats, and auto-upgrade Flex &rarr; Standard on stalls or thinking drops.</p>
+      </div>
+      <div class="card">
+        <h3>Signed CUA + Chrome CDP</h3>
+        <p>Bootstraps official <code>trycua/cua</code> with Apple Developer TeamID verification—zero re-bundled binaries—and preserves your existing desktop permission preferences.</p>
+      </div>
+      <div class="card">
+        <h3>OrcaSlicer + Bambu H2D Stack</h3>
+        <p>6 headless slicing/verification MCP tools plus unmanned bed-cooled sled ejection, pure UTF-8 ASCII STL primitives, and DfAM red-team workflows.</p>
+      </div>
+      <div class="card">
+        <h3>Zero-Downtime Atomic Upgrades</h3>
+        <p>5-source idle drain check, <code>maintenance.lock</code> deferral, &lt;5ms atomic file swaps, fail-closed PID restart gates, and one-command rollback.</p>
+      </div>
+      <div class="card">
+        <h3>Fail-Closed Privacy Gate</h3>
+        <p>Automated AST, secret, path, email, UUID, entropy, and git-history scanning enforced on every release and CI run.</p>
+      </div>
+    </div>
+
+    <footer>
+      <span>autobot-gemini v2.1.1 &bull; MIT License</span>
+      <span>
+        <a href="https://github.com/demeyer1/autobot-gemini">GitHub</a> &middot;
+        <a href="https://github.com/demeyer1/autobot-gemini/blob/main/CHANGELOG.md">Changelog</a> &middot;
+        <a href="https://raw.githubusercontent.com/demeyer1/autobot-gemini/main/llms-full.txt">llms-full.txt</a>
+      </span>
+    </footer>
+  </main>
+  <script>
+    document.getElementById("copyBtn").addEventListener("click", function () {
+      var text = document.getElementById("installPrompt").textContent;
+      navigator.clipboard.writeText(text).then(function () {
+        document.getElementById("copyMsg").textContent = "Copied!";
+        setTimeout(function () { document.getElementById("copyMsg").textContent = ""; }, 2200);
+      });
+    });
+  </script>
+</body>
+</html>

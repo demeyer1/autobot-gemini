@@ -1,0 +1,5 @@
+# Deterministic pinned direct dependencies for api-brain-mcp v2.1.1 (Python >=3.11)
+google-genai==3.8.0
+mcp==2.3.0
+httpx2==2.18.1
+pytest==9.2.0

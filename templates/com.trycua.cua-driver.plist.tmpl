@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>CUA_DRIVER_ALLOW_BRIEF_FOREGROUND</key>
+		<string>1</string>
+		<key>CUA_DRIVER_FAST_PATH</key>
+		<string>on</string>
+		<key>CUA_DRIVER_PERMISSION_MODE</key>
+		<string>{{CUA_PERMISSION_MODE}}</string>
+		<key>CUA_DRIVER_RS_TELEMETRY_ENABLED</key>
+		<string>0</string>
+		<key>PATH</key>
+		<string>{{HOME}}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>com.trycua.cua-driver</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>{{HOME}}/.local/bin/cua-driver</string>
+		<string>serve</string>
+		<string>--permission-mode</string>
+		<string>{{CUA_PERMISSION_MODE}}</string>{{CUA_EXTRA_PLIST_ARGS}}
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>{{HOME}}/Library/Logs/cua-driver.err.log</string>
+	<key>StandardOutPath</key>
+	<string>{{HOME}}/Library/Logs/cua-driver.log</string>
+</dict>
+</plist>

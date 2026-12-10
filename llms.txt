@@ -1,0 +1,32 @@
+# autobot-gemini
+
+> One-prompt macOS Antigravity power stack bundling official signed `cua-driver` desktop + Chrome CDP automation, the budget-capped anti-stall Gemini 4 `api-brain` (`v2.1.1`) MCP router, optional headless OrcaSlicer + Bambu Lab H2D 3D-printing orchestration, restart-proof `launchd` crons, fail-closed visual QA, and zero-downtime atomic upgrades.
+
+- Repository: https://github.com/demeyer1/autobot-gemini
+- Documentation: https://demeyer1.github.io/autobot-gemini/
+- Full single-fetch digest: https://raw.githubusercontent.com/demeyer1/autobot-gemini/main/llms-full.txt
+- Version: 2.1.1
+- License: MIT
+- Platform: macOS 13+ (Apple Silicon & Intel), Python >= 3.11
+
+## Core Documentation
+- [README & One-Prompt Installer](https://github.com/demeyer1/autobot-gemini/blob/main/README.md): Copy-paste single-prompt installer, comparison table, and FAQ
+- [CHANGELOG](https://github.com/demeyer1/autobot-gemini/blob/main/CHANGELOG.md): Release history and highlights
+- [API Brain MCP Server](https://github.com/demeyer1/autobot-gemini/blob/main/mcp_servers/api-brain-mcp/README.md): Keychain-authenticated, daily-capped Gemini 4 router with Flex -50% auto-throttling and async streaming watchdogs
+- [OrcaSlicer MCP Server](https://github.com/demeyer1/autobot-gemini/blob/main/mcp_servers/orcaslicer-mcp/README.md): 6-tool headless OrcaSlicer + Bambu Lab H2D & non-planar conical slicer MCP
+- [Contributing & Extending](https://github.com/demeyer1/autobot-gemini/blob/main/CONTRIBUTING.md): Upgrade-safe customization guide
+
+## Included Skills
+- `antigravity-welcome`: Warm welcome, mental model, Google AI Studio billing walkthrough, native macOS hidden-input Keychain setup, and conversational budget config
+- `api-brain-routing`: Natural-language API flag routing (`neon:`, `carbon:`, `flex`, `std`, `plan`, `verify`, `resume`, `bump +$5`) + automatic `Plan -> Ultra ($0) -> Verify` redirection
+- `macbook-ultra-cua`: High-speed Chrome CDP (`semantic_v2`) + macOS AX automation
+- `bambu-h2d-ejection-slicer`: Unmanned Bambu Lab H2D bed-cooled sled ejection & 10-gate G-code verification
+- `dfam-h2d-production`: DfAM geometry audit, nesting, Monte Carlo + MuJoCo ejection red-teaming, and dual plate compilation
+- `autonomous-launchd-cron`: Restart-proof macOS `launchd` recurring jobs with maintenance deferral
+- `strict-visual-qa`: Independent fresh-eye visual QA subagent gate
+- `editorial-lookbook-slides`: 16:9 editorial Google Slides deck playbook
+- `high-speed-text-triage`: Fast macOS Messages.app triage workflow
+
+## Security & Deployment
+- [Privacy Gate](https://github.com/demeyer1/autobot-gemini/blob/main/security/privacy_gate.py): Fail-closed structural, AST, secret, path, email, UUID, entropy, and git-history scanner
+- [Atomic Installer](https://github.com/demeyer1/autobot-gemini/blob/main/deploy/install_or_upgrade.py): Two-phase staging -> test -> `<5ms` atomic swap -> PID restart gate -> lockstep docs -> instant rollback

@@ -1,0 +1,12 @@
+{
+  "turn-usage-telemetry": {
+    "enabled": true,
+    "Stop": [
+      {
+        "type": "command",
+        "command": "{{HOME}}/.gemini/config/mcp_servers/api-brain-mcp/.venv/bin/python {{HOME}}/.gemini/config/mcp_servers/api-brain-mcp/stop_telemetry_hook.py",
+        "timeout": 10
+      }
+    ]
+  }
+}

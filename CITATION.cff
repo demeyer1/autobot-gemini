@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+title: "autobot-gemini: One-Prompt Antigravity macOS Power Stack (CUA Driver + Budget-Capped Gemini 4 API Brain + OrcaSlicer/Bambu H2D MCP)"
+message: "If you use autobot-gemini or its budget-capped MCP routing and atomic deployment patterns, please cite this repository."
+type: software
+authors:
+  - name: "autobot-gemini contributors"
+repository-code: "https://github.com/demeyer1/autobot-gemini"
+url: "https://demeyer1.github.io/autobot-gemini/"
+license: MIT
+version: "2.1.1"
+date-released: "2026-12-09"
+keywords:
+  - antigravity
+  - mcp-server
+  - model-context-protocol
+  - gemini-api
+  - computer-use
+  - cua-driver
+  - chrome-devtools
+  - orcaslicer
+  - bambu-lab-h2d
+  - llm-routing
+  - cost-control

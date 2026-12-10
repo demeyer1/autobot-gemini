@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "autobot-api-brain-mcp"
+version = "2.1.1"
+description = "Hard-capped Raw Gemini 4 API Brain MCP server with Flex -50% auto-throttling, Ultra $0 CUA delegation, async start/poll/cancel, and resumable checkpoints."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "google-genai>=1.0.0",
+    "mcp>=1.2.0",
+    "httpx2>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+python_files = ["test_*.py"]
+addopts = "-q -p no:cacheprovider"

@@ -1,0 +1,86 @@
+solid AntennaWedgeTriangle
+  facet normal -1.000000 0.000000 0.000000
+    outer loop
+      vertex -1.000000 0.000000 0.000000
+      vertex -1.000000 7.355513 11.902389
+      vertex -1.000000 14.000000 20.000000
+    endloop
+  endfacet
+  facet normal -1.000000 0.000000 0.000000
+    outer loop
+      vertex -1.000000 0.000000 0.000000
+      vertex -1.000000 14.000000 20.000000
+      vertex -1.000000 14.000000 0.000000
+    endloop
+  endfacet
+  facet normal 0.000000 1.000000 0.000000
+    outer loop
+      vertex -1.000000 14.000000 0.000000
+      vertex -1.000000 14.000000 20.000000
+      vertex 1.000000 14.000000 20.000000
+    endloop
+  endfacet
+  facet normal 0.000000 1.000000 0.000000
+    outer loop
+      vertex -1.000000 14.000000 0.000000
+      vertex 1.000000 14.000000 20.000000
+      vertex 1.000000 14.000000 0.000000
+    endloop
+  endfacet
+  facet normal 1.000000 0.000000 -0.000000
+    outer loop
+      vertex 1.000000 14.000000 0.000000
+      vertex 1.000000 14.000000 20.000000
+      vertex 1.000000 7.355513 11.902389
+    endloop
+  endfacet
+  facet normal 1.000000 0.000000 0.000000
+    outer loop
+      vertex 1.000000 14.000000 0.000000
+      vertex 1.000000 7.355513 11.902389
+      vertex 1.000000 0.000000 0.000000
+    endloop
+  endfacet
+  facet normal 0.000000 -0.850669 0.525702
+    outer loop
+      vertex 1.000000 0.000000 0.000000
+      vertex 1.000000 7.355513 11.902389
+      vertex -1.000000 7.355513 11.902389
+    endloop
+  endfacet
+  facet normal 0.000000 -0.850669 0.525702
+    outer loop
+      vertex 1.000000 0.000000 0.000000
+      vertex -1.000000 7.355513 11.902389
+      vertex -1.000000 0.000000 0.000000
+    endloop
+  endfacet
+  facet normal 0.000000 0.000000 -1.000000
+    outer loop
+      vertex -1.000000 14.000000 0.000000
+      vertex 1.000000 14.000000 0.000000
+      vertex 1.000000 0.000000 0.000000
+    endloop
+  endfacet
+  facet normal 0.000000 0.000000 -1.000000
+    outer loop
+      vertex -1.000000 14.000000 0.000000
+      vertex 1.000000 0.000000 0.000000
+      vertex -1.000000 0.000000 0.000000
+    endloop
+  endfacet
+  facet normal 0.000000 -0.773060 0.634333
+    outer loop
+      vertex 1.000000 14.000000 20.000000
+      vertex -1.000000 14.000000 20.000000
+      vertex -1.000000 7.355513 11.902389
+    endloop
+  endfacet
+  facet normal 0.000000 -0.773060 0.634333
+    outer loop
+      vertex 1.000000 14.000000 20.000000
+      vertex -1.000000 7.355513 11.902389
+      vertex 1.000000 7.355513 11.902389
+    endloop
+  endfacet
+endsolid AntennaWedgeTriangle
