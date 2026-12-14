@@ -20,7 +20,7 @@ import sys
 KEYCHAIN_SERVICE = "antigravity-api-brain-gemini"
 SECURITY_BIN = "/usr/bin/security"
 OSASCRIPT_BIN = "/usr/bin/osascript"
-API_KEY_RE = re.compile(r"^AIza[0-9A-Za-z_-]{30,52}$")
+API_KEY_RE = re.compile(r"^(?:AIza[0-9A-Za-z_-]{30,52}|AQ\.[0-9A-Za-z_.-]{30,120})$")
 
 
 def keychain_has_key() -> bool:
@@ -37,7 +37,7 @@ def prompt_hidden_macos_dialog() -> str:
     applescript = (
         'tell application "System Events"\n'
         '  activate\n'
-        '  set dlg to display dialog "Paste your Google AI Studio Gemini API Key (starts with AIza...):\\n\\n'
+        '  set dlg to display dialog "Paste your Google AI Studio Gemini API Key (starts with AQ. or AIza...):\\n\\n'
         'Stored directly in macOS Keychain service \'' + KEYCHAIN_SERVICE + '\'.\\n'
         'Never written to chat transcripts, files, or shell history." '
         'default answer "" with title "Autobot-Gemini — Secure Keychain Setup" '
@@ -59,7 +59,9 @@ def prompt_hidden_macos_dialog() -> str:
 def save_key_to_keychain(api_key: str) -> None:
     cleaned = api_key.strip()
     if not API_KEY_RE.match(cleaned):
-        raise ValueError("Invalid Gemini API key format (expected key starting with 'AIza' of length 34-56).")
+        raise ValueError(
+            "Invalid Gemini API key format (expected key starting with 'AQ.' or 'AIza')."
+        )
     account = getpass.getuser()
     # Use `security -i` via stdin so the secret never appears in process argv (`ps aux`)
     cmd_line = (
