@@ -36,7 +36,7 @@ Greet the user concisely and explain how their workstation now operates:
         ```bash
         python3 ~/.gemini/config/skills/antigravity-welcome/scripts/keychain_setup.py --gui-prompt
         ```
-        This opens a native macOS hidden-input dialog (`with hidden answer`), validates the `AIza...` format in memory, and stores it directly in macOS Keychain via `security -i` (`0` chat exposure, `0` shell history, `0` `ps aux` argv leak).
+        This opens a native macOS hidden-input dialog (`with hidden answer`), validates the `AQ.` / `AIza...` format in memory, and stores it directly in macOS Keychain via `security -i` (`0` chat exposure, `0` shell history, `0` `ps aux` argv leak).
      4. Run `api_brain_ping(model="neon_xhigh", service_tier="flex")` (`< $0.001`) to confirm live authentication and thinking tokens.
 
 ---

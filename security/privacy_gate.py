@@ -90,6 +90,7 @@ LINE_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(r"(?i)(?:/Users/|/home/|C:\\Users\\)(?!<user>|example\b|username\b|yourname\b)[A-Za-z0-9._-]+"),
     ),
     ("GOOGLE_API_KEY", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("GOOGLE_AUTH_KEY", re.compile(r"\bAQ\.[0-9A-Za-z_-]{40,120}\b")),
     ("GOOGLE_OAUTH_TOKEN", re.compile(r"\bya29\.[0-9A-Za-z_-]{20,}\b")),
     ("GITHUB_TOKEN", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{36,}|github_pat_[A-Za-z0-9_]{22,})\b")),
     ("OPENAI_OR_SK_KEY", re.compile(r"\bsk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}\b")),
