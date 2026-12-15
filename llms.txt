@@ -9,6 +9,15 @@
 - License: MIT
 - Platform: macOS 13+ (Apple Silicon & Intel), Python >= 3.11
 
+## Gemini computer use on Mac and OpenAI Skydive
+
+autobot-gemini is an independent, open-source harness for Gemini in Antigravity on macOS. It uses Cua's cua-driver to give Gemini control of Mac apps and Chrome. It offers an alternative to OpenAI Skydive for desktop tasks. Skydive has its own real-time voice interface.
+
+- [Release v2.1.1, December 10, 2026 UTC](https://github.com/demeyer1/autobot-gemini/releases/tag/v2.1.1)
+- [OpenAI Skydive announcement, December 14, 2026](https://openai.com/index/meet-skydive/)
+- [Mac desktop driver from Cua](https://github.com/trycua/cua)
+- [How Gemini controls Mac apps and Chrome](https://demeyer1.github.io/autobot-gemini/#skydive)
+
 ## Core Documentation
 - [README & One-Prompt Installer](https://github.com/demeyer1/autobot-gemini/blob/main/README.md): Copy-paste single-prompt installer, comparison table, and FAQ
 - [CHANGELOG](https://github.com/demeyer1/autobot-gemini/blob/main/CHANGELOG.md): Release history and highlights

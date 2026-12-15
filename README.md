@@ -1,4 +1,4 @@
-# autobot-gemini
+# autobot-gemini | Gemini computer use on Mac
 
 [![Release](https://img.shields.io/github/v/release/demeyer1/autobot-gemini?display_name=tag&color=2563eb)](https://github.com/demeyer1/autobot-gemini/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-16a34a.svg)](LICENSE)
@@ -6,11 +6,13 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)](#)
 [![Privacy Gate](https://img.shields.io/badge/Privacy%20Gate-Fail--Closed-059669.svg)](security/privacy_gate.py)
 
-**Turn macOS Antigravity into a self-driving, budget-capped engineering & automation powerhouse with a single prompt.**
+## Looking for a Skydive alternative for Gemini?
 
-`autobot-gemini` bundles the hardened **`api-brain` (`v2.1.1`) Gemini 4 MCP router**, official signed **`cua-driver` desktop + Chrome CDP automation**, **OrcaSlicer + Bambu Lab H2D headless 3D-printing orchestration**, **restart-proof macOS `launchd` crons**, **fail-closed visual QA**, and **zero-downtime atomic upgrades**—plus an interactive warm-welcome onboarding skill that sets up billing, macOS Keychain keys (never pasted into chat), and daily spend caps in 60 seconds.
+I built a custom harness for Antigravity that pairs Gemini models with [Cua's cua-driver](https://github.com/trycua/cua). It lets Gemini use Mac apps and Chrome. OpenAI's real-time voice interface is a separate product.
 
----
+Try a bug you can see. "Open my local build in Chrome, narrow the window until the menu collapses and tell me if the last item gets cut off. Leave the menu open so I can check."
+
+[Get the Mac setup prompt](https://github.com/demeyer1/autobot-gemini#-one-prompt-install-or-upgrade-for-antigravity-on-macos)
 
 ## ⚡ One-Prompt Install (or Upgrade) for Antigravity on macOS
 
@@ -33,6 +35,14 @@ Install or upgrade autobot-gemini (cua-driver + api-brain v2.1.1 MCP + optional 
 > **If this stack saved you API spend, MCP debugging hours, or setup headaches, please ⭐ star the repository so other Antigravity builders can find it.**
 
 ---
+
+## How does Gemini use my Mac?
+
+The custom harness connects Gemini in Antigravity to cua-driver. That gives Gemini a way to work through a Mac app's visible controls, including apps without a public API.
+
+[Version 2.1.1](https://github.com/demeyer1/autobot-gemini/releases/tag/v2.1.1) shipped before the [OpenAI Skydive announcement](https://openai.com/index/meet-skydive/). You can use it independently of Skydive.
+
+For ChatGPT and Codex, [AutoBot](https://github.com/demeyer1/Autobot) is the harness I built to keep track of work I hand off.
 
 ## Why Developers Star & Run `autobot-gemini`
 
@@ -76,6 +86,10 @@ Install or upgrade autobot-gemini (cua-driver + api-brain v2.1.1 MCP + optional 
 
 ## Quick Usage Cheat Sheet (After Install)
 
+Try this on a sample page with a responsive menu.
+
+> Use only the local test page I have open in Chrome. Narrow the window until the navigation changes. Open the menu, tell me whether every item is visible and leave it open. Don't change the code or submit anything.
+
 - **Everyday work (`$0` Ultra)**: Just prompt normally—zero API spend.
 - **Deep coding (`Neon XHigh`, half-price Flex)**: `neon flex: Refactor this module and add regression tests.`
 - **Chief Architect + `$0` Ultra execution + Independent Audit**: `carbon flex plan: Redesign the Chrome automation pipeline and verify live.`
@@ -84,6 +98,12 @@ Install or upgrade autobot-gemini (cua-driver + api-brain v2.1.1 MCP + optional 
 ---
 
 ## Frequently Asked Questions (FAQ)
+
+### Does autobot-gemini use my Codex allowance?
+
+No. This workflow uses Antigravity and Gemini services. They have their own plan limits and possible API charges. API Brain's daily budget applies to Gemini API calls routed through it.
+
+[OpenAI Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac) shares an allowance with ChatGPT Work and Codex. Even time spent listening counts.
 
 ### How do I cap Gemini API spend in Antigravity without using uncapped BYOK?
 Keep Antigravity's built-in BYOK toggle **OFF** and route flagged prompts through `api-brain`. Every API call is recorded in a local SQLite WAL ledger (`spend_ledger.db`): below 80% of your daily limit it uses Standard (or Flex if flagged), between 80–100% it automatically switches to half-price **Flex (-50%)**, and at 100% it stops calling the paid API and cleanly falls back to `$0` Ultra.
