@@ -28,10 +28,20 @@ def _resolve_local_tz() -> Any:
     return timezone.utc
 
 
+def default_state_dir() -> Path:
+    """Return writable default state dir (XDG/user data when installed as a wheel/uvx, else co-located)."""
+    here = Path(__file__).resolve().parent
+    if "site-packages" in here.parts or "dist-packages" in here.parts:
+        xdg = (os.environ.get("XDG_DATA_HOME") or "").strip()
+        base = Path(xdg).expanduser() if xdg else (Path.home() / ".local" / "share")
+        return base / "autobot-api-brain"
+    return here
+
+
 LOCAL_TZ = _resolve_local_tz()
 KEYCHAIN_SERVICE = "antigravity-api-brain-gemini"
 SECURITY_BIN = "/usr/bin/security"
-DEFAULT_DB_PATH = Path(__file__).resolve().parent / "spend_ledger.db"
+DEFAULT_DB_PATH = default_state_dir() / "spend_ledger.db"
 
 DEFAULT_DAILY_LIMIT_USD = 10.00
 DEFAULT_FLEX_THRESHOLD_PCT = 0.80  # Auto-shift Standard -> Flex (-50%) at 80%
@@ -51,6 +61,14 @@ PRICING_PER_1M: dict[str, dict[str, tuple[float, float, float]]] = {
     "gemini-4-carbon": {
         "standard": (4.00, 0.20, 20.00),
         "flex": (2.00, 0.10, 10.00),
+    },
+    "gemini-3-pro-image": {
+        "standard": (2.00, 0.20, 120.00),
+        "flex": (1.00, 0.10, 60.00),
+    },
+    "gemini-3.1-flash-image": {
+        "standard": (0.50, 0.05, 60.00),
+        "flex": (0.25, 0.025, 30.00),
     },
 }
 

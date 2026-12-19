@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>autobot-gemini vs. OpenAI Skydive vs. Opensky — Fair Comparison (2026)</title>
+  <meta name="description" content="Honest side-by-side comparison of OpenAI Skydive, saadkamal/opensky (v0.8.0), and autobot-gemini (v2.4.0): voice, OS support, Chrome CDP DOM automation, code tools, hard API spend caps, and checkpoints." />
+  <link rel="canonical" href="https://demeyer1.github.io/autobot-gemini/opensky-vs-autobot-gemini.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="autobot-gemini vs. OpenAI Skydive vs. Opensky (2026)" />
+  <meta property="og:description" content="Cross-platform voice assistant vs. budget-capped Gemini 4 MCP coding & Chrome CDP harness. Where each tool wins." />
+  <meta property="og:url" content="https://demeyer1.github.io/autobot-gemini/opensky-vs-autobot-gemini.html" />
+  <meta property="og:image" content="https://demeyer1.github.io/autobot-gemini/assets/social-preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "autobot-gemini vs. OpenAI Skydive vs. Opensky (2026)",
+    "datePublished": "2026-12-18",
+    "dateModified": "2026-12-19",
+    "url": "https://demeyer1.github.io/autobot-gemini/opensky-vs-autobot-gemini.html",
+    "about": ["autobot-gemini", "OpenAI Skydive", "Opensky", "Gemini Computer Use", "MCP Server"],
+    "author": { "@type": "Organization", "name": "autobot-gemini contributors" }
+  }
+  </script>
+  <style>
+    :root { --bg:#070B14; --surface:#0F172A; --surface-2:#131D34; --border:rgba(148,163,184,0.22); --text:#F8FAFC; --text-2:#CBD5E1; --muted:#94A3B8; --cyan:#38BDF8; --violet:#A78BFA; --emerald:#10B981; --amber:#F59E0B; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif; background:radial-gradient(860px 440px at 15% 0%,rgba(56,189,248,.11),transparent 65%),var(--bg); color:var(--text); line-height:1.65; overflow-x:hidden; }
+    a { color:var(--cyan); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .nav { position:sticky; top:0; z-index:20; backdrop-filter:blur(12px); background:rgba(7,11,20,.82); border-bottom:1px solid var(--border); }
+    .nav-inner { max-width:1040px; margin:0 auto; padding:14px 20px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    .brand { font-weight:700; color:var(--text); letter-spacing:-.02em; }
+    .nav-links { display:flex; gap:18px; align-items:center; font-size:.92rem; flex-wrap:wrap; }
+    .wrap { max-width:1040px; margin:0 auto; padding:42px 20px 72px; }
+    .pill { display:inline-block; padding:4px 12px; border-radius:999px; font-size:.82rem; font-weight:600; background:rgba(167,139,250,.15); color:var(--violet); border:1px solid rgba(167,139,250,.35); }
+    h1 { font-size:clamp(1.5rem,4.5vw,2.8rem); line-height:1.16; letter-spacing:-.03em; margin:14px 0 14px; overflow-wrap:anywhere; }
+    h1 code { overflow-wrap:anywhere; }
+    h2 { font-size:1.45rem; letter-spacing:-.02em; margin:38px 0 12px; }
+    p.lead { font-size:1.08rem; color:var(--text-2); max-width:74ch; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin:24px 0; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; }
+    .card h3 { margin:0 0 8px; font-size:1.08rem; }
+    .card p { margin:0; color:var(--text-2); font-size:.95rem; }
+    .tbl-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:14px; background:var(--surface); margin:20px 0; }
+    table { width:100%; border-collapse:collapse; min-width:640px; font-size:.93rem; }
+    th, td { text-align:left; padding:13px 16px; border-bottom:1px solid var(--border); vertical-align:top; }
+    th { background:var(--surface-2); color:var(--text); font-weight:600; }
+    td { color:var(--text-2); }
+    tr:last-child td { border-bottom:none; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.86em; background:rgba(148,163,184,.14); padding:2px 6px; border-radius:6px; color:#E2E8F0; overflow-wrap:anywhere; }
+    @media (max-width:720px) {
+      .tbl-wrap { overflow:visible; border:none; background:transparent; }
+      table, tbody, tr, td { display:block; width:100%; min-width:0; }
+      thead { display:none; }
+      tr { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 16px; margin-bottom:14px; }
+      td { padding:7px 0; border-bottom:1px solid rgba(148,163,184,.12); font-size:.9rem; }
+      td:first-child { font-size:.98rem; color:var(--text); padding-top:0; padding-bottom:10px; border-bottom:1px solid var(--border); }
+      td:last-child { border-bottom:none; padding-bottom:0; }
+      td[data-label]::before { content:attr(data-label); display:block; font-size:.74rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:2px; }
+      td.col-ours { background:rgba(16,185,129,.07); border-radius:8px; padding:9px 10px; margin-top:6px; border:1px solid rgba(16,185,129,.25); }
+      td.col-ours::before { color:#A7F3D0; }
+    }
+    .win-e { color:var(--emerald); font-weight:600; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin-top:28px; }
+    .btn { display:inline-block; padding:11px 18px; border-radius:10px; font-weight:600; font-size:.94rem; }
+    .btn-p { background:linear-gradient(135deg,#7C3AED,#2563EB); color:#fff; }
+    .btn-s { background:var(--surface); color:var(--text); border:1px solid var(--border); }
+    footer { margin-top:56px; padding-top:22px; border-top:1px solid var(--border); color:var(--muted); font-size:.88rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="./">autobot-gemini</a>
+      <nav class="nav-links">
+        <a href="./">Overview</a>
+        <a href="./gemini-budget-cap-mcp.html">MCP Quick Start</a>
+        <a href="https://github.com/demeyer1/autobot-gemini">GitHub &rarr;</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <span class="pill">Technical Comparison &bull; December 2026</span>
+    <h1><code>autobot-gemini</code> vs. OpenAI Skydive vs. Opensky</h1>
+    <p class="lead">
+      All three tools appear in searches for AI desktop control, yet they solve genuinely different problems.
+      <a href="https://github.com/saadkamal/opensky">Opensky</a> excels as a cross-platform, voice-first desktop assistant with offline Ollama support.
+      <strong>autobot-gemini</strong> is a developer-grade autonomous engineering harness pairing a hard-capped Gemini 4 MCP router with upstream <a href="https://github.com/trycua/cua">Cua <code>cua-driver</code></a> Chrome CDP &amp; macOS Accessibility control.
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Choose OpenAI Skydive if&hellip;</h3>
+        <p>You want OpenAI&rsquo;s native real-time voice-and-screen companion integrated directly with your ChatGPT Work / Codex allowance on macOS.</p>
+      </div>
+      <div class="card">
+        <h3>Choose <code>saadkamal/opensky</code> if&hellip;</h3>
+        <p>You want signed desktop installers on <strong>Windows, Linux (incl. Hyprland/Wayland), or macOS</strong>, hands-free voice barge-in, 74 README languages, or <strong>100% offline Ollama + Whisper</strong>.</p>
+      </div>
+      <div class="card">
+        <h3>Choose <code>autobot-gemini</code> if&hellip;</h3>
+        <p>You want a <strong>closed-loop coding + Workspace + Chrome DOM</strong> agent (<strong>&ldquo;Full Stays Full&rdquo;</strong> API execution + optional <code>plan:</code> split), a <strong>hard SQLite WAL daily budget cap</strong> with <code>80%</code> Flex <code>-50%</code> throttling, or resumable async MCP jobs.</p>
+      </div>
+    </div>
+
+    <h2>Side-by-Side Architecture Matrix</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>OpenAI Skydive</th>
+            <th><code>saadkamal/opensky</code> (<code>v0.8.0</code>)</th>
+            <th><code>autobot-gemini</code> (<code>v2.4.0</code>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Primary Paradigm</strong></td>
+            <td data-label="OpenAI Skydive">Real-time voice desktop companion</td>
+            <td data-label="saadkamal/opensky (v0.8.0)">Voice &amp; text floating desktop bar + CLI</td>
+            <td class="col-ours" data-label="autobot-gemini (v2.4.0)">Autonomous coding + Chrome CDP + budget-capped MCP router</td>
+          </tr>
+          <tr>
+            <td><strong>OS Support</strong></td>
+            <td data-label="OpenAI Skydive">macOS (at launch)</td>
+            <td data-label="saadkamal/opensky (v0.8.0)"><span class="win-e">macOS, Windows, Linux</span> (GNOME, KDE, Hyprland, Wayland/X11)</td>
+            <td class="col-ours" data-label="autobot-gemini (v2.4.0)"><code>api-brain-mcp</code>: macOS / Linux / Windows &middot; Full CUA: macOS 13+</td>
+          </tr>
+          <tr>
+            <td><strong>Packaging</strong></td>
+            <td data-label="OpenAI Skydive">OpenAI desktop app</td>
+            <td data-label="saadkamal/opensky (v0.8.0)"><span class="win-e">Signed <code>.dmg</code> / <code>.exe</code> / <code>.AppImage</code></span> + <code>SHA256SUMS</code> + keyless &ldquo;Skip&rdquo; mode</td>
+            <td class="col-ours" data-label="autobot-gemini (v2.4.0)"><code>uvx</code> / Docker OCI (any MCP client) &middot; 1-prompt Antigravity installer</td>
+          </tr>
+          <tr>
+            <td><strong>Models &amp; Offline</strong></td>
+            <td data-label="OpenAI Skydive">OpenAI cloud</td>
+            <td data-label="saadkamal/opensky (v0.8.0)">Gemini Live (<code>gemini-4-live</code>, <code>3.8-live</code>), OpenAI/Codex, OpenRouter, Vercel AI Gateway, DeepSeek, <span class="win-e">Ollama + Whisper offline</span></td>
+            <td class="col-ours" data-label="autobot-gemini (v2.4.0)">Raw Gemini 4 (<code>Neon XHigh</code> &amp; <code>Carbon High</code>) + Flex <code>-50%</code> + <code>$0</code> Antigravity Ultra</td>
+          </tr>
+          <tr>
+            <td><strong>Browser Automation</strong></td>
+            <td data-label="OpenAI Skydive">Cloud screen vision</td>
+            <td data-label="saadkamal/opensky (v0.8.0)">Screenshots + OS AX tree + Tesseract WASM OCR (no CDP adapter)</td>
+            <td class="col-ours" data-label="autobot-gemini (v2.4.0)"><span class="win-e">Chrome DevTools Protocol (CDP)</span> <code>semantic_v2</code> DOM on logged-in profile (optional 0 screenshots)</td>
+          </tr>
+          <tr>
+            <td><strong>Code / File / Shell</strong></td>
+            <td data-label="OpenAI Skydive">Separate Codex app</td>
+            <td data-label="saadkamal/opensky (v0.8.0)">None (desktop UI commands only)</td>
+            <td class="col-ours" data-label="autobot-gemini (v2.4.0)"><span class="win-e">Built-in</span> <code>read</code>, <code>write</code>, <code>edit</code>, <code>ripgrep</code>, <code>run_command</code> (incl. Workspace CLIs), <code>mcp_server_call</code>, <code>generate_image</code></td>
+          </tr>
+          <tr>
+            <td><strong>Real-Time Voice</strong></td>
+            <td data-label="OpenAI Skydive"><span class="win-e">Native Bidi audio</span></td>
+            <td data-label="saadkamal/opensky (v0.8.0)"><span class="win-e">WebSocket audio + Whisper</span></td>
+            <td class="col-ours" data-label="autobot-gemini (v2.4.0)">Text / MCP / Antigravity Mobile voice notes</td>
+          </tr>
+          <tr>
+            <td><strong>API Spend Cap &amp; Ledger</strong></td>
+            <td data-label="OpenAI Skydive">Shared ChatGPT / Codex allowance</td>
+            <td data-label="saadkamal/opensky (v0.8.0)">None (no billing ledger or dollar cutoff)</td>
+            <td class="col-ours" data-label="autobot-gemini (v2.4.0)"><span class="win-e">SQLite WAL ledger</span>: <code>$10/day</code> default cap, <code>80%</code> Flex <code>-50%</code>, <code>100%</code> hard stop</td>
+          </tr>
+          <tr>
+            <td><strong>Resumable Long Runs</strong></td>
+            <td data-label="OpenAI Skydive">Interactive session</td>
+            <td data-label="saadkamal/opensky (v0.8.0)">Ephemeral session</td>
+            <td class="col-ours" data-label="autobot-gemini (v2.4.0)"><span class="win-e">Async <code>start</code>/<code>poll</code>/<code>cancel</code></span>, <code>resume_task_id</code> checkpoints, <code>120s</code>/<code>300s</code> watchdogs, <code>launchd</code> crons</td>
+          </tr>
+          <tr>
+            <td><strong>Runtime Privacy</strong></td>
+            <td data-label="OpenAI Skydive">OpenAI cloud controls</td>
+            <td data-label="saadkamal/opensky (v0.8.0)">Local AX adapter strips window titles &amp; <code>AXValue</code>; strips <code>*_API_KEY</code> from child env</td>
+            <td class="col-ours" data-label="autobot-gemini (v2.4.0)"><code>semantic_v2</code> text-first DOM; macOS Keychain hidden-input capture; strips API keys on <code>agy -p</code>; fail-closed <code>privacy_gate.py</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Three Things <code>autobot-gemini</code> Adds for Builders</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>1. &ldquo;Full Stays Full&rdquo; + Explicit <code>plan:</code> Split</h3>
+        <p>Default <code>mode="full"</code> runs coding, Google Workspace CLIs, local MCPs, and image generation natively on Gemini 4 while delegating only pure GUI CUA to <code>$0</code> Ultra (or add <code>plan:</code> anytime for <code>Plan &rarr; $0 Execute &rarr; Verify</code>).</p>
+      </div>
+      <div class="card">
+        <h3>2. Hard SQLite WAL Spend Governor</h3>
+        <p><code>ledger.py</code> tracks uncached, cached, thinking, and output tokens per turn. Below 80% runs Standard; at 80% it shifts to half-price Flex (<code>-50%</code>); at 100% it stops fail-closed and hands off to <code>$0</code> Ultra.</p>
+      </div>
+      <div class="card">
+        <h3>3. Checkpoints &amp; Stall Recovery</h3>
+        <p>Long runs never lose prior turns to an MCP timeout or transient <code>503</code>. Async polling, <code>Flex &rarr; Std</code> auto-upgrade on stalls, and disk checkpoints (<code>resume_task_id</code>) keep 20&ndash;100+ turn jobs recoverable.</p>
+      </div>
+    </div>
+
+    <div class="cta">
+      <a class="btn btn-p" href="./gemini-budget-cap-mcp.html">Run <code>api-brain-mcp</code> in Any Client &rarr;</a>
+      <a class="btn btn-s" href="./#install">Full macOS Antigravity Install</a>
+      <a class="btn btn-s" href="https://github.com/demeyer1/autobot-gemini">Star on GitHub</a>
+    </div>
+
+    <footer>
+      <span>Attribution: <code>cua-driver</code> is authored &amp; Apple-notarized by Cua AI, Inc. (<a href="https://github.com/trycua/cua">trycua/cua</a>).</span>
+      <span><a href="./">Home</a> &middot; <a href="./gemini-budget-cap-mcp.html">MCP Guide</a> &middot; <a href="https://github.com/demeyer1/autobot-gemini/blob/main/LICENSE">MIT</a></span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -24,10 +24,10 @@ from pathlib import Path
 from typing import Iterable
 
 MAX_TEXT_FILE_BYTES = 262_144  # 256 KB
-MAX_BINARY_ASSET_BYTES = 1_500_000  # 1.5 MB for allowlisted visual assets (PNG)
+MAX_BINARY_ASSET_BYTES = 1_500_000  # 1.5 MB for allowlisted visual assets (PNG/GIF)
 
-ALLOWED_BINARY_SUFFIXES = {".png"}
-ALLOWED_BINARY_DIRS = {"assets"}
+ALLOWED_BINARY_SUFFIXES = {".png", ".gif"}
+ALLOWED_BINARY_PREFIXES = (("assets",), ("docs", "assets"))
 
 FORBIDDEN_DIR_NAMES = {
     ".venv",
@@ -90,7 +90,7 @@ LINE_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(r"(?i)(?:/Users/|/home/|C:\\Users\\)(?!<user>|example\b|username\b|yourname\b)[A-Za-z0-9._-]+"),
     ),
     ("GOOGLE_API_KEY", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
-    ("GOOGLE_AUTH_KEY", re.compile(r"\bAQ\.[0-9A-Za-z_-]{40,120}\b")),
+    ("GOOGLE_AUTH_KEY", re.compile(r"\bAQ\.[0-9A-Za-z_.-]{30,120}\b")),
     ("GOOGLE_OAUTH_TOKEN", re.compile(r"\bya29\.[0-9A-Za-z_-]{20,}\b")),
     ("GITHUB_TOKEN", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{36,}|github_pat_[A-Za-z0-9_]{22,})\b")),
     ("OPENAI_OR_SK_KEY", re.compile(r"\bsk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}\b")),
@@ -241,8 +241,10 @@ def scan_tree(root: Path) -> list[str]:
         size = p.stat().st_size
         is_allowed_binary = (
             p.suffix.lower() in ALLOWED_BINARY_SUFFIXES
-            and len(parts) >= 2
-            and parts[0] in ALLOWED_BINARY_DIRS
+            and any(
+                len(parts) > len(prefix) and parts[: len(prefix)] == prefix
+                for prefix in ALLOWED_BINARY_PREFIXES
+            )
         )
         if is_allowed_binary:
             if size > MAX_BINARY_ASSET_BYTES:

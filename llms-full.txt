@@ -1,56 +1,52 @@
-# autobot-gemini (`v2.1.1`) — Complete LLM & Agent Technical Digest
+# autobot-gemini (`v2.4.0`) — Complete LLM & Agent Technical Digest
 
 Repository: https://github.com/demeyer1/autobot-gemini
 Landing Page: https://demeyer1.github.io/autobot-gemini/
-License: MIT | Platform: macOS 13+ | Python: >= 3.11 | CUA Driver Minimum: 0.70.0
+Architecture Diagram: https://raw.githubusercontent.com/demeyer1/autobot-gemini/main/assets/architecture-diagram.png
+Hybrid Economics Chart: https://raw.githubusercontent.com/demeyer1/autobot-gemini/main/assets/hybrid-economics.png
+License: MIT | Platform: MCP cross-OS (macOS/Linux/Windows/Docker), CUA macOS 13+ | Python: >= 3.11 | CUA Driver Minimum: 0.70.0 | API Brain Runtime: 2.4.0 | MCP Registry: io.github.demeyer1/api-brain-mcp
 
-## Gemini computer use on Mac and OpenAI Skydive
-
-autobot-gemini is an independent, open-source harness for Gemini in Antigravity on macOS. It uses Cua's cua-driver to give Gemini control of Mac apps and Chrome. It offers an alternative to OpenAI Skydive for desktop tasks. Skydive has its own real-time voice interface.
-
-- [Release v2.1.1, December 10, 2026 UTC](https://github.com/demeyer1/autobot-gemini/releases/tag/v2.1.1)
-- [OpenAI Skydive announcement, December 14, 2026](https://openai.com/index/meet-skydive/)
-- [Mac desktop driver from Cua](https://github.com/trycua/cua)
-- [How Gemini controls Mac apps and Chrome](https://demeyer1.github.io/autobot-gemini/#skydive)
-
-## 1. Executive Summary
-`autobot-gemini` is an open-source, single-prompt macOS power stack for Google Antigravity. It solves four recurring production failures for autonomous AI agents:
-1. **Runaway API bills**: Replaces uncapped BYOK with a local Keychain-backed `api-brain` MCP router enforcing a hard SQLite WAL daily cap (default `$10/day`), automatic shift to half-price **Flex (-50%)** at 80%, and automatic fallback to `$0` Ultra at 100% without crashing active sessions.
-2. **Silent upstream streaming stalls**: Uses `google-genai` async `client.aio.models.generate_content_stream` with per-chunk idle watchdogs (`120s` Flex / `300s` Standard), `<1s` cross-task cancel unblock, live `api_brain_poll` heartbeats (`chunks_received`, `thought_chars`, `output_chars`, `attempt`), automatic `Flex -> Standard` upgrade on stalls or thinking collapse, and guaranteed cheap wrap-up turns across all 4 stop gates.
-3. **Brittle in-place MCP updates**: Ships a two-phase atomic deployment state machine (`deploy/install_or_upgrade.py`) with a 5-source idle drain gate (`deploy/check_idle.py`), non-destructive config/Markdown merging (`deploy/merge_configs.py`), `maintenance.lock` protection, fail-closed PID + `lstart >= mtime` restart verification before activating docs/skills, and one-command `--rollback`.
-4. **Fragmented automation setup**: Combines official Apple-signed `cua-driver` desktop + Chrome CDP automation, optional headless `orcaslicer-mcp` + Bambu Lab H2D unmanned ejection & DfAM skills, restart-proof `launchd` crons (`bin/agy-cron-ctl.sh`), fail-closed visual QA (`strict-visual-qa`), and a conversational `antigravity-welcome` onboarding wizard.
+## 1. Executive Summary — Three Core Superpowers
+`autobot-gemini` is an open-source cross-OS MCP router and single-prompt macOS power stack for Google Antigravity that delivers three capabilities:
+1. **"Full Stays Full" Frontier Intelligence Under a Hard Daily Cap (`api-brain` MCP `v2.4.0`)**: Keeps unflagged everyday turns at `$0` on Antigravity Ultra while giving explicit flag-triggered access (`neon:` -> Gemini 4 Neon XHigh `thinking_level=xhigh`, `carbon:` -> Gemini 4 Carbon High `thinking_level=high`). By default (`mode="full"`), the API owns 100% of reasoning, coding, authenticated Google Workspace CLIs (`gslides`, `gdrive`, `gdocs`, `gsheets`, `gmail`, `gcalendar` via non-recursive `language_server plugin-cli` shims), local MCP servers (`mcp_server_call`, e.g., `orcaslicer`), and Paid Gemini Image generation (`generate_image`), delegating *only* pure interactive Chrome/macOS GUI computer-use steps to `$0` Ultra (`delegate_cua_to_ultra`). Users can also explicitly request `neon plan:` / `carbon plan:` for `Plan (API) -> Execute ($0 Ultra) -> Verify (API)` budget stretching or `carbon verify:` (`disable_tools=True`) for blind cold-reader visual audits. A local SQLite WAL ledger enforces a hard `$10/day` default cap, shifts automatically to half-price **Flex (-50%)** at `80%`, fails fast on HTTP `402`, and falls back smoothly to `$0` Ultra at `100%`.
+2. **Full Bare-Metal macOS Desktop Computer Use (Signed `cua-driver >= 0.70.0`)**: Bootstraps official Apple-signed `cua-driver` directly from `trycua/cua` (`com.trycua.driver` / `TeamIdentifier=YCK386LBJ7`, zero re-bundled binaries) so Antigravity controls your **real logged-in Chrome browser** via CDP (`existing_profile` + `semantic_v2`, ~1–2s CLI batching, clean autofill sign-in recovery) and **every native macOS app** via Accessibility (`AX` `element_token` snapshots, batched `run_steps` / `run_script`, and unread-preserving `Messages.app` triage).
+3. **Mobile Phone Remote Control & Autonomous Operations**: Pairs Antigravity Mobile (voice or chat triggers from anywhere) with your always-on MacBook Pro's bare-metal desktop CUA, capped frontier API brain, independent fresh-eye visual QA (`strict-visual-qa`), and restart-proof macOS `launchd` crons (`bin/agy-cron-ctl.sh`). Every turn ends with an exact 1-line `[Usage | API + Daily + Ultra]` cost receipt.
 
 ## 2. Exact One-Prompt Antigravity Installer
-Users paste this prompt directly into Antigravity on macOS:
+Users paste this prompt directly into Antigravity on macOS (or remotely from Antigravity Mobile):
 1. Clone or fetch the latest tagged release (`v*`) of `https://github.com/demeyer1/autobot-gemini.git` into `~/.cache/autobot-gemini/repo` and verify `release-manifest.json` SHA-256 checksums.
 2. Run `python3 deploy/install_or_upgrade.py --prepare-and-cutover-code --self-cid "<Conversation ID>"`.
-3. On upgrades where `api-brain` was running, restart `api-brain` in Antigravity (`Customizations -> MCP Servers -> api-brain -> Restart`) and confirm `api_brain_status` shows `server_version == "2.1.1"` and `code_stale == false`.
+3. On upgrades where `api-brain` was running, restart `api-brain` in Antigravity (`Customizations -> MCP Servers -> api-brain -> Restart`) and confirm `api_brain_status` shows `server_version == "2.4.0"` and `code_stale == false`.
 4. Run `python3 deploy/install_or_upgrade.py --cutover-docs` to atomically enable `GEMINI.md` and all skills, then launch `antigravity-welcome`.
 
 ## 3. MCP Tool Surface
 
-### `api-brain` (`mcp_servers/api-brain-mcp/server.py`, 9 tools)
-- `api_brain_start`: Default non-blocking launcher for multi-turn `full` / `plan` / `verify` / `resume` Paid API jobs (`neon_xhigh` or `carbon_high`, `service_tier` = `auto` | `flex` | `standard`).
+### `api-brain` (`mcp_servers/api-brain-mcp/server.py`, runtime `v2.4.0`, 9 tools)
+- `api_brain_start`: Default non-blocking launcher for multi-turn `full` / `plan` / `verify` / `resume` Paid API jobs (`neon_xhigh` or `carbon_high`, `service_tier` = `auto` | `flex` | `standard`, default `450`-turn safety fuse clamped `1..600`, `max_output_tokens` default `65536` with 1-shot `MAX_TOKENS` thinking-starvation auto-recovery, `disable_tools`, `concise`).
 - `api_brain_poll`: Long-polls a running job (`wait_sec=25`) returning live chunk/thought/output/tool/cost heartbeats or the terminal payload.
 - `api_brain_cancel`: Cooperatively cancels an active job, terminates subprocess groups, and writes a resumable checkpoint at `$0` extra API spend.
 - `api_brain_run`: Synchronous helper reserved for trivial 1-turn non-tool queries (`max_wall_sec` clamped to `1800s`).
 - `api_brain_session_pin`: Pins or clears session-sticky Paid API routing for a `conversation_id`.
 - `api_brain_status`: Reports daily spend vs. cap, active tier, active jobs, `server_version`, `server_started_at_utc`, `google_genai_version`, `code_stale`, `stale_files`, and `maintenance_in_progress`.
-- `api_brain_set_budget`: Adjusts persistent daily cap, today-only bump (`bump +$5`), or Flex auto-throttle percentage.
-- `api_brain_ping`: Tiny live Keychain + thinking-token verification call.
+- `api_brain_set_budget`: Adjusts persistent daily cap, today-only bump (`bump +$10`), or Flex auto-throttle percentage.
+- `api_brain_ping`: Tiny live Keychain/env + thinking-token verification call.
 - `api_brain_turn_stats`: Emits the unified `[Usage | API + Daily + Ultra]` end-of-turn footer (backed by the global `Stop` hook in `hooks.json`).
 
-### `orcaslicer` (`mcp_servers/orcaslicer-mcp/server.py`, 6 tools — optional, auto-enabled with OrcaSlicer.app)
-- `orcaslicer_info`, `list_bambu_profiles`, `inspect_mesh`, `slice_plate`, `verify_bambu_plate`, `slice_non_planar_conical`.
-
 ### `cua-driver` (Official upstream `trycua/cua` >= 0.70.0)
-- Installed from official upstream with Apple Developer `codesign` validation (`com.trycua.driver` / `TeamIdentifier=YCK386LBJ7`). Never redistributed as a binary blob.
+- Installed from official upstream with fail-closed Apple Developer `codesign` validation (`com.trycua.driver` / `TeamIdentifier=YCK386LBJ7`). Never redistributed as a binary blob.
+- Drives real logged-in Chrome via CDP (`existing_profile` + `semantic_v2`) and native macOS apps via Accessibility (`AX` `element_token`, batched `run_steps` / `run_script`).
 
-## 4. Routing Flags & Auto-Plan Architecture
+### `orcaslicer` (`mcp_servers/orcaslicer-mcp/server.py`, 6 tools — optional modular extension)
+- Auto-enabled only when `OrcaSlicer.app` is installed or `--with-orcaslicer` is passed: `orcaslicer_info`, `list_bambu_profiles`, `inspect_mesh`, `slice_plate`, `verify_bambu_plate`, `slice_non_planar_conical`.
+
+## 4. Routing Levers & Intelligence Fidelity Nuances (`v2.4.0`)
 - Default unflagged turns stay on Ultra (`$0` API spend).
-- Natural-language flags work in any order: `neon`, `carbon`, `flex`, `std`, `full`, `plan`, `verify`, `resume <task_id>`, `api status`, `bump +$5`, `set cap $15`.
-- **Automatic `Plan -> Ultra ($0) -> Verify`**: Whenever a flagged Paid API task needs Ultra-only integrations (Google Workspace plugins, live Chrome CDP / macOS GUI `cua-driver`, `Messages.app`, `image-generator`, `orcaslicer`), the routing skill automatically runs `mode="plan"` on the Paid API, executes plugins/CUA on Ultra at `$0`, and audits the result with `mode="verify"` on the Paid API.
+- Natural-language flags work in any order: `neon`, `carbon`, `flex`, `std`, `full`, `plan`, `verify`, `resume <task_id>`, `api status`, `bump +$10`, `set cap $20`.
+- **"Full Stays Full" (`mode="full"` default)**: Never silently demotes `full` to `plan` and never substitutes models. `mode="full"` executes Workspace CLIs, local MCPs (`mcp_server_call`), and `generate_image` natively on the Paid API while delegating *only* pure GUI CUA steps to `$0` Ultra (`delegate_cua_to_ultra`).
+- **Explicit `Plan -> Ultra ($0) -> Verify` (`plan:`)**: Triggered only when `plan` is requested.
+- **Flex (`-50%`) vs Standard (`std`) Cache Nuance**: Flex halves token rates and auto-upgrades to Standard on queue stalls or thinking collapse; Standard holds ~90–95% implicit prompt cache hits more consistently on long 20+ turn loops.
+- **Cache-Preserving Full-Depth Wrap-Ups & Structured Replay**: Early stops keep `tool_config=None` and full `HIGH`/`XHIGH` thinking (`32768`–`65536` tokens) on primary wrap-ups to preserve implicit prompt cache hits, and `resume <task_id>` replays structured multi-turn history verbatim.
 
 ## 5. Privacy, Security & Secret Hygiene
-- API keys are captured through `skills/antigravity-welcome/scripts/keychain_setup.py --gui-prompt` (native macOS `osascript` hidden-input dialog -> `/usr/bin/security` stdin -> macOS Keychain `antigravity-api-brain-gemini`). Keys never enter chat logs, environment files, or shell history.
-- Every commit and release passes `security/privacy_gate.py --root . --git-history` (blocking hardcoded `/Users/` paths, API keys, OAuth/JWT/Slack/GitHub tokens, non-example emails, real phone numbers, UUIDv4 IDs, private IPs, high-entropy strings, SQLite DBs, binary STL headers, and `.venv`/cache artifacts).
+- API keys are captured through `skills/antigravity-welcome/scripts/keychain_setup.py --gui-prompt` (native macOS `osascript` hidden-input dialog -> `/usr/bin/security` stdin -> macOS Keychain `antigravity-api-brain-gemini`), or via `GEMINI_API_KEY` on Linux/Windows/Docker. Keys never enter chat logs, tracked files, or shell history.
+- Every commit and release passes `security/privacy_gate.py --root . --git-history` (blocking hardcoded `/Users/` paths, API keys, OAuth/JWT/Slack/GitHub tokens, non-example emails, real phone numbers, UUIDv4 IDs, private IPs, high-entropy strings, SQLite DBs, binary STL headers, unallowlisted binaries, and `.venv`/cache artifacts).

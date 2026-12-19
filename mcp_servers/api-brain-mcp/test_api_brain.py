@@ -285,7 +285,12 @@ def _is_wrapup_config(config) -> bool:
     fcc = getattr(tc, "function_calling_config", None) if tc else None
     mode = getattr(fcc, "mode", None) if fcc else None
     val = getattr(mode, "value", mode)
-    return str(val or "").upper() == "NONE"
+    if str(val or "").upper() == "NONE":
+        return True
+    ho = getattr(config, "http_options", None)
+    hdrs = getattr(ho, "headers", None) or {}
+    import engine as _eng
+    return str(hdrs.get("X-Server-Timeout", "")) == str(int(_eng.WRAPUP_SERVER_TIMEOUT_SEC))
 
 
 # ---------------------------------------------------------------------------
@@ -522,7 +527,7 @@ def test_flex_auto_upgrades_on_sustained_thinking_drop_and_quality_stumble(tmp_p
     f2.write_text("2", encoding="utf-8")
     f3.write_text("3", encoding="utf-8")
 
-    # Part A: 2 consecutive Flex turns <35% of peak thinking depth -> switches Turn 4 to Standard
+    # Part A: 2 consecutive Flex tool turns with genuine zero-thinking collapse after >=1000 peak -> switches Turn 4 to Standard
     class DepthDropModels:
         def __init__(self):
             self.tiers = []
@@ -533,9 +538,9 @@ def test_flex_auto_upgrades_on_sustained_thinking_drop_and_quality_stumble(tmp_p
             if n == 1:
                 return _mk_response(function_calls=[SimpleNamespace(name="read_file", args={"path": str(f1)})], thoughts_tokens=4000)
             if n == 2:
-                return _mk_response(function_calls=[SimpleNamespace(name="read_file", args={"path": str(f2)})], thoughts_tokens=600)
+                return _mk_response(function_calls=[SimpleNamespace(name="read_file", args={"path": str(f2)})], thoughts_tokens=0)
             if n == 3:
-                return _mk_response(function_calls=[SimpleNamespace(name="read_file", args={"path": str(f3)})], thoughts_tokens=700)
+                return _mk_response(function_calls=[SimpleNamespace(name="read_file", args={"path": str(f3)})], thoughts_tokens=0)
             return _mk_response(text="Finished on Standard after depth drop.", thoughts_tokens=3500)
 
     m_drop = DepthDropModels()
@@ -598,7 +603,7 @@ def test_task_budget_cap_saves_checkpoint_and_resumes(tmp_path: Path):
     sample.write_text("secret=99\n", encoding="utf-8")
 
     # Each Carbon Standard turn with 20k output/thoughts costs ~$0.40 -> 2 turns ~$0.80 >= $0.50 task_budget_usd
-    # Under v2.1.0 (N4), hitting task_budget_usd runs ONE cheap LOW-thinking, tool-free wrap-up capped at 4096 tokens.
+    # Under v2.2.0, hitting task_budget_usd runs ONE tool-free wrap-up capped at 4096 tokens while preserving thinking_level (HIGH/XHIGH).
     class ExpensiveModels:
         def __init__(self):
             self.call_count = 0
@@ -634,10 +639,10 @@ def test_task_budget_cap_saves_checkpoint_and_resumes(tmp_path: Path):
     )
     assert res1["stop_reason"] == "task_budget_reached"
     assert res1["status"] == "task_budget_reached"
-    assert exp.call_count == 3  # 2 work turns + 1 cheap 4096-token LOW-thinking wrap-up turn (N4)
+    assert exp.call_count == 3  # 2 work turns + 1 cache-preserving 32768-token wrap-up turn preserving HIGH thinking
     assert len(exp.wrapup_configs) == 1
-    assert exp.wrapup_configs[0].max_output_tokens == 4096
-    assert exp.wrapup_configs[0].thinking_config.thinking_level == types.ThinkingLevel.LOW
+    assert exp.wrapup_configs[0].max_output_tokens == 32768
+    assert exp.wrapup_configs[0].thinking_config.thinking_level == types.ThinkingLevel.HIGH
     assert "secret=99" in res1["answer"]
     assert res1["task_cost_usd"] >= 0.50
     tid = res1["resume_task_id"]
@@ -661,11 +666,11 @@ def test_task_budget_cap_saves_checkpoint_and_resumes(tmp_path: Path):
     class ResumeModels:
         def __init__(self):
             self.seen_models = []
-            self.seen_prompt = ""
+            self.seen_contents = []
 
         def generate_content(self, model, contents, config):
             self.seen_models.append(model)
-            self.seen_prompt = contents[0].parts[0].text
+            self.seen_contents = list(contents)
             return _mk_response(text="Resumed and finished: secret=99.", prompt_tokens=1_500, thoughts_tokens=1_000)
 
     rm = ResumeModels()
@@ -681,11 +686,22 @@ def test_task_budget_cap_saves_checkpoint_and_resumes(tmp_path: Path):
     assert res2["stop_reason"] == "completed"
     assert res2["answer"] == "Resumed and finished: secret=99."
     assert rm.seen_models == ["gemini-4-carbon"]  # Inherited carbon_high from checkpoint!
-    assert "Deep audit of data.txt" in rm.seen_prompt
-    assert tid in rm.seen_prompt
-    assert "read_file" in rm.seen_prompt
+    assert res2["resume_mode"] == "structured_replay"
+    assert len(rm.seen_contents) >= 6  # Multi-turn structured replay (not squashed into 1 digest turn)
+    assert "Deep audit of data.txt" in rm.seen_contents[0].parts[0].text
+    assert any(
+        getattr(p, "function_call", None) and p.function_call.name == "read_file"
+        for turn_obj in rm.seen_contents
+        for p in (turn_obj.parts or [])
+    )
+    assert any(
+        tid in (getattr(p, "text", None) or "")
+        for turn_obj in rm.seen_contents
+        for p in (turn_obj.parts or [])
+    )
     assert res2["resumed_from_task_id"] == tid
     assert res2["prior_turns_run"] == 3
+    assert res2["cumulative_turns_run"] == 4
     assert res2["cumulative_task_cost_usd"] > res2["task_cost_usd"]
 
     # Missing resume_task_id returns clean error
@@ -1102,7 +1118,7 @@ def test_daily_limit_mid_task_saves_checkpoint_without_wrapup(tmp_path: Path):
     assert res2["status"] == "daily_limit_reached_mid_task"
     assert res2["fallback_to_ultra"] is True
     assert wg.calls == 2
-    assert wg.wrapup_max_out == 4096
+    assert wg.wrapup_max_out == 32768
     assert "Grace wrap-up findings saved." in res2["answer"]
 
 
@@ -1125,6 +1141,9 @@ def test_server_api_brain_run_forwards_all_upgrade_parameters(monkeypatch):
         task_budget_usd=4.50,
         max_wall_sec=300,
         max_turns=120,
+        max_output_tokens=8192,
+        disable_tools=True,
+        concise=True,
         resume_task_id="abc123",
         conversation_id="cid-1",
     )
@@ -1140,6 +1159,9 @@ def test_server_api_brain_run_forwards_all_upgrade_parameters(monkeypatch):
         "task_budget_usd": 4.50,
         "max_wall_sec": 300,
         "max_turns": 120,
+        "max_output_tokens": 8192,
+        "disable_tools": True,
+        "concise": True,
         "resume_task_id": "abc123",
         "conversation_id": "cid-1",
     }
@@ -1397,9 +1419,9 @@ def test_p0_2_wrapup_preserves_tools_prefix_cache_uses_low_thinking_and_16384_to
     assert len(im.configs) == 2
     main_cfg, wrap_cfg = im.configs[0], im.configs[1]
     assert wrap_cfg.tools == main_cfg.tools  # Byte-identical tool declarations preserve 95% cache!
-    assert wrap_cfg.tool_config.function_calling_config.mode.value == "NONE"
-    assert wrap_cfg.thinking_config.thinking_level.value == "LOW"
-    assert wrap_cfg.max_output_tokens == 16384
+    assert wrap_cfg.tool_config is None  # Primary wrap-up preserves tool_config=None for cache!
+    assert wrap_cfg.thinking_config.thinking_level.value == "HIGH"
+    assert wrap_cfg.max_output_tokens == 65536
     assert wrap_cfg.http_options.timeout == int(engine.WRAPUP_HTTP_TIMEOUT_SEC * 1000)
 
 
@@ -2564,7 +2586,7 @@ def test_v210_n1_n2_n5_n6_no_hot_reload_staleness_maintenance_and_sync_clamp(tmp
     # N5: server_version 2.1.0, start timestamp, google-genai version, code_stale (excluding stop_telemetry_hook.py)
     monkeypatch.setenv("API_BRAIN_DB_PATH", str(tmp_path / "ledger.db"))
     st = json.loads(server.api_brain_status())
-    assert st["server_version"] == "2.1.1"
+    assert st["server_version"] == "2.4.0"
     assert st["server_started_at_utc"]
     assert st["google_genai_version"] and st["google_genai_version"] != "unknown"
     assert st["code_stale"] is False
@@ -2702,7 +2724,7 @@ def test_v211_turn_fuse_3x_and_402_non_transient():
     import engine
     import server
 
-    assert server.SERVER_VERSION == "2.1.1"
+    assert server.SERVER_VERSION == "2.4.0"
     assert engine.DEFAULT_MAX_TURNS == 450
     assert engine.MAX_TURNS_UPPER_BOUND == 600
     assert engine._is_transient_api_error(
@@ -2711,6 +2733,1465 @@ def test_v211_turn_fuse_3x_and_402_non_transient():
     assert engine._is_transient_api_error(
         RuntimeError("429 RESOURCE_EXHAUSTED: rate limit exceeded")
     ) is True
+
+
+def test_v212_fix1_structured_replay_thought_signatures_and_no_double_duplication_across_two_resumes(tmp_path: Path):
+    import engine
+
+    # 1) _serialize_contents preserves >32 KB tool outputs verbatim, signed thought=True parts, and signed text parts
+    big_output = "LINE_DATA_0123456789\n" * 2000  # 42,000 chars (> MAX_TOOL_OUTPUT_CHARS=32,000 and >> old 4,000 cap)
+    big_list = list(range(1500))  # >> old 200 list cap
+    raw_contents = [
+        types.Content(role="user", parts=[types.Part.from_text(text="Initial prompt " + ("P" * 20_000))]),
+        types.Content(
+            role="model",
+            parts=[
+                types.Part(text="Unsigned summary dropped", thought=True),
+                types.Part(text="Signed thought kept", thought=True, thought_signature=b"sig-thought-1"),
+                types.Part(
+                    function_call=types.FunctionCall(
+                        id="call_big_1",
+                        name="read_file",
+                        args={"path": "big.txt", "lines": big_list},
+                    ),
+                    thought_signature=b"sig-fc-big-1",
+                ),
+                types.Part(text="", thought_signature=b"sig-trailing-text"),
+            ],
+        ),
+        types.Content(
+            role="user",
+            parts=[
+                types.Part.from_function_response(
+                    name="read_file",
+                    response={"result": {"content": big_output}},
+                    id="call_big_1",
+                )
+            ],
+        ),
+    ]
+    serialized = engine._serialize_contents(raw_contents)
+    assert "[truncated" not in json.dumps(serialized)
+    assert len(serialized[1]["parts"]) == 3  # Unsigned thought dropped, 3 signed parts preserved!
+    assert serialized[1]["parts"][0]["thought"] is True
+    assert len(serialized[1]["parts"][1]["args"]["lines"]) == 1500
+
+    rehydrated = engine._deserialize_contents(serialized)
+    assert rehydrated is not None and len(rehydrated) == 3
+    assert len(rehydrated[0].parts[0].text) == len("Initial prompt ") + 20_000
+    assert rehydrated[1].parts[0].thought is True
+    assert rehydrated[1].parts[0].thought_signature == b"sig-thought-1"
+    assert rehydrated[1].parts[1].function_call.id == "call_big_1"
+    assert rehydrated[1].parts[1].thought_signature == b"sig-fc-big-1"
+    assert len(rehydrated[1].parts[1].function_call.args["lines"]) == 1500
+    assert rehydrated[1].parts[2].text == ""
+    assert rehydrated[1].parts[2].thought_signature == b"sig-trailing-text"
+    assert rehydrated[2].parts[0].function_response.response["result"]["content"] == big_output
+
+    # Boundary-safe trimming preserves turn 0, user/model alternation, and fc/fr pairs
+    many_turns = [serialized[0]]
+    for i in range(10):
+        fc_t = {
+            "role": "model",
+            "parts": [{"type": "function_call", "name": "list_dir", "args": {"i": i}, "id": f"c_{i}"}],
+        }
+        fr_t = {
+            "role": "user",
+            "parts": [{"type": "function_response", "name": "list_dir", "response": {"result": {"ok": i}}, "id": f"c_{i}"}],
+        }
+        many_turns.extend([fc_t, fr_t])
+    trimmed = engine._trim_serialized_turns_safely(many_turns, max_turns=7)
+    assert len(trimmed) <= 7
+    assert trimmed[0] == serialized[0]
+    deser_trimmed = engine._deserialize_contents(trimmed)
+    assert deser_trimmed is not None and len(deser_trimmed) == len(trimmed)
+
+    # 2) End-to-end 3-segment run (initial + 2 resumes) verifies ZERO double-duplication of conversation_turns
+    led = SpendLedger(tmp_path / "ledger.db")
+    led.set_global_daily_limit(50.0)
+    ckpt_dir = tmp_path / "ckpts"
+    f_a = tmp_path / "a.txt"
+    f_a.write_text("EXACT_FACT=314159\n", encoding="utf-8")
+
+    class SegModels:
+        def __init__(self, seg_idx: int, finish: bool = False):
+            self.seg_idx = seg_idx
+            self.finish = finish
+            self.seen_contents: list[Any] = []
+
+        def generate_content_stream(self, model, contents, config):
+            self.seen_contents.append(list(contents))
+            if _is_wrapup_config(config):
+                yield types.GenerateContentResponse(
+                    candidates=[
+                        types.Candidate(
+                            content=types.Content(role="model", parts=[types.Part(text=f"Wrapup seg {self.seg_idx}.")]),
+                            finish_reason=types.FinishReason.STOP,
+                        )
+                    ],
+                    usage_metadata=types.GenerateContentResponseUsageMetadata(
+                        prompt_token_count=800, candidates_token_count=20, thoughts_token_count=100, total_token_count=920
+                    ),
+                )
+                return
+            if self.finish:
+                yield types.GenerateContentResponse(
+                    candidates=[
+                        types.Candidate(
+                            content=types.Content(role="model", parts=[types.Part(text="Final answer with EXACT_FACT=314159.")]),
+                            finish_reason=types.FinishReason.STOP,
+                        )
+                    ],
+                    usage_metadata=types.GenerateContentResponseUsageMetadata(
+                        prompt_token_count=1200, cached_content_token_count=1000, candidates_token_count=25, thoughts_token_count=300, total_token_count=1525
+                    ),
+                )
+                return
+            cid = f"call_seg_{self.seg_idx}"
+            yield types.GenerateContentResponse(
+                candidates=[
+                    types.Candidate(
+                        content=types.Content(
+                            role="model",
+                            parts=[
+                                types.Part(
+                                    function_call=types.FunctionCall(id=cid, name="read_file", args={"path": str(f_a)}),
+                                    thought_signature=f"sig-seg-{self.seg_idx}".encode("ascii"),
+                                )
+                            ],
+                        ),
+                        finish_reason=types.FinishReason.STOP,
+                    )
+                ],
+                usage_metadata=types.GenerateContentResponseUsageMetadata(
+                    prompt_token_count=900, candidates_token_count=20, thoughts_token_count=250, total_token_count=1170
+                ),
+            )
+
+    m_s1 = SegModels(1)
+    r_s1 = run_api_brain_task(
+        task="Find EXACT_FACT in a.txt",
+        workspace=str(tmp_path),
+        max_turns=1,
+        ledger=led,
+        client=SimpleNamespace(models=m_s1, close=lambda: None),
+        checkpoints_dir=ckpt_dir,
+    )
+    assert r_s1["stop_reason"] == "safety_turn_fuse"
+    tid = r_s1["resume_task_id"]
+    c1 = json.loads((ckpt_dir / f"{tid}.json").read_text(encoding="utf-8"))
+    assert len(c1["conversation_turns"]) == 4  # U0, M1(fc), U2(fr+wrap_notice), M3(wrapup)
+
+    # Resume #1 -> pauses again at max_turns=1
+    m_s2 = SegModels(2)
+    r_s2 = run_api_brain_task(
+        task="Continue step 2",
+        resume_task_id=tid,
+        max_turns=1,
+        ledger=led,
+        client=SimpleNamespace(models=m_s2, close=lambda: None),
+        checkpoints_dir=ckpt_dir,
+    )
+    assert r_s2["stop_reason"] == "safety_turn_fuse"
+    assert r_s2["resume_mode"] == "structured_replay"
+    assert r_s2["replayed_turns"] == 4
+    assert (ckpt_dir / f"{tid}.seg1.json").exists()
+    c2 = json.loads((ckpt_dir / f"{tid}.json").read_text(encoding="utf-8"))
+    # No double-duplication: 4 prior turns + U4(resume_notice) + M5(fc) + U6(fr+wrap_notice) + M7(wrapup) = 8 turns (NOT 4 + 8 = 12!)
+    assert len(c2["conversation_turns"]) == 8
+
+    # Resume #2 -> finishes cleanly
+    m_s3 = SegModels(3, finish=True)
+    r_s3 = run_api_brain_task(
+        task="Finish now",
+        resume_task_id=tid,
+        max_turns=3,
+        ledger=led,
+        client=SimpleNamespace(models=m_s3, close=lambda: None),
+        checkpoints_dir=ckpt_dir,
+    )
+    assert r_s3["status"] == "ok"
+    assert r_s3["resume_mode"] == "structured_replay"
+    assert r_s3["replayed_turns"] == 8
+    first_call_contents = m_s3.seen_contents[0]
+    assert len(first_call_contents) == 9  # 8 replayed + 1 continuation user turn
+    # Confirm exact thought_signature bytes survived across both resumes!
+    fc_sigs = [
+        p.thought_signature
+        for t_obj in first_call_contents
+        for p in (t_obj.parts or [])
+        if getattr(p, "function_call", None) is not None
+    ]
+    assert fc_sigs == [b"sig-seg-1", b"sig-seg-2"]
+    # Confirm initial user prompt appears ONCE (turn 0), never duplicated
+    init_hits = sum(
+        1
+        for t_obj in first_call_contents
+        for p in (t_obj.parts or [])
+        if "Find EXACT_FACT in a.txt" in (getattr(p, "text", None) or "")
+    )
+    assert init_hits == 1
+
+
+def test_v212_fix1_deserialize_validation_dangling_fc_binary_rehydration_400_fallback_and_digest_newest(
+    tmp_path: Path, monkeypatch
+):
+    import base64
+    import engine
+
+    monkeypatch.setattr(engine, "RETRY_BACKOFF_SEC", 0.0)
+
+    # 1) Leading orphan function_response + trailing dangling model function_call stripped cleanly
+    turns_with_orphans = [
+        {"role": "user", "parts": [{"type": "function_response", "name": "list_dir", "response": {"result": {}}, "id": "old"}]},
+        {"role": "model", "parts": [{"type": "text", "text": "orphan model"}]},
+        {"role": "user", "parts": [{"type": "text", "text": "Clean anchor user turn"}]},
+        {
+            "role": "model",
+            "parts": [
+                {
+                    "type": "function_call",
+                    "name": "list_dir",
+                    "args": {"path": "."},
+                    "id": "c1",
+                    "thought_signature_b64": base64.b64encode(b"sig1").decode("ascii"),
+                }
+            ],
+        },
+        {"role": "user", "parts": [{"type": "function_response", "name": "list_dir", "response": {"result": {"ok": True}}, "id": "c1"}]},
+        {"role": "model", "parts": [{"type": "function_call", "name": "run_command", "args": {"command": "ls"}, "id": "dangling"}]},
+    ]
+    cleaned = engine._deserialize_contents(turns_with_orphans)
+    assert cleaned is not None and len(cleaned) == 3
+    assert [c.role for c in cleaned] == ["user", "model", "user"]
+    assert cleaned[0].parts[0].text == "Clean anchor user turn"
+
+    # Malformed mid-conversation parity mismatch or broken alternation returns None (safe digest fallback)
+    bad_alternation = [
+        {"role": "user", "parts": [{"type": "text", "text": "u1"}]},
+        {"role": "user", "parts": [{"type": "text", "text": "u2"}]},
+    ]
+    assert engine._deserialize_contents(bad_alternation) is None
+
+    bad_mid_parity = [
+        {"role": "user", "parts": [{"type": "text", "text": "u1"}]},
+        {"role": "model", "parts": [{"type": "function_call", "name": "list_dir", "args": {}, "id": "c1"}]},
+        {"role": "user", "parts": [{"type": "text", "text": "missing function_response"}]},
+        {"role": "model", "parts": [{"type": "text", "text": "m2"}]},
+    ]
+    assert engine._deserialize_contents(bad_mid_parity) is None
+
+    # 2) binary_placeholder re-hydrates bytes when file exists, and emits crisp placeholder when missing
+    png_file = tmp_path / "chart.png"
+    png_bytes = b"\x89PNG\r\n\x1a\nfake_png_payload"
+    png_file.write_bytes(png_bytes)
+    new_txt = tmp_path / "extra.txt"
+    new_txt.write_text("EXTRA_NEW_ATTACHMENT\n", encoding="utf-8")
+
+    turns_bin = [
+        {
+            "role": "user",
+            "parts": [
+                {"type": "text", "text": "Inspect chart"},
+                {"type": "binary_placeholder", "mime_type": "image/png", "bytes": len(png_bytes)},
+            ],
+        },
+        {"role": "model", "parts": [{"type": "text", "text": "Partial chart analysis."}]},
+    ]
+    rehyd_ok = engine._deserialize_contents(turns_bin, attachment_paths=[str(png_file)])
+    assert rehyd_ok is not None
+    assert rehyd_ok[0].parts[1].inline_data.data == png_bytes
+    assert rehyd_ok[0].parts[1].inline_data.mime_type == "image/png"
+
+    rehyd_missing = engine._deserialize_contents(turns_bin, attachment_paths=[str(tmp_path / "gone.png")])
+    assert rehyd_missing is not None
+    assert f"[Previously attached binary: image/png, {len(png_bytes)} bytes]" in rehyd_missing[0].parts[1].text
+
+    # Verify run_api_brain_task does NOT duplicate re-hydrated png at tail, while appending newly passed extra.txt!
+    led = SpendLedger(tmp_path / "ledger.db")
+    ckpt_dir = tmp_path / "ckpts"
+    engine.save_checkpoint(
+        ckpt_dir,
+        {
+            "version": 2,
+            "task_id": "bin_resume_01",
+            "task": "Inspect chart",
+            "model_alias": "neon_xhigh",
+            "mode": "full",
+            "service_tier": "standard",
+            "workspace": str(tmp_path),
+            "attachment_paths": [str(png_file)],
+            "turns_run": 1,
+            "task_cost_usd": 0.05,
+            "stop_reason": "cancelled",
+            "summary": "Cancelled.",
+            "tool_history": [],
+            "conversation_turns": turns_bin,
+        },
+    )
+    seen_bin_contents: list[Any] = []
+
+    class BinResumeModels:
+        def generate_content(self, model, contents, config):
+            seen_bin_contents.extend(contents)
+            return _mk_response(text="Chart + extra analyzed.", thoughts_tokens=300)
+
+    r_bin = run_api_brain_task(
+        task="Also check extra.txt",
+        resume_task_id="bin_resume_01",
+        attachment_paths=[str(png_file), str(new_txt)],
+        ledger=led,
+        client=SimpleNamespace(models=BinResumeModels()),
+        checkpoints_dir=ckpt_dir,
+    )
+    assert r_bin["status"] == "ok"
+    assert r_bin["resume_mode"] == "structured_replay"
+    inline_count = sum(
+        1 for t_obj in seen_bin_contents for p in (t_obj.parts or []) if getattr(p, "inline_data", None) is not None
+    )
+    assert inline_count == 1  # Re-hydrated in turn 0 only, not attached a second time!
+    assert any("EXTRA_NEW_ATTACHMENT" in (getattr(p, "text", None) or "") for p in seen_bin_contents[-1].parts)
+
+    # 3) Single-shot HTTP 400 / INVALID_ARGUMENT fallback on first resumed turn -> digest_fallback
+    progress_evs: list[dict] = []
+    seen_400_calls: list[list[Any]] = []
+
+    class RejectReplay400Models:
+        def generate_content(self, model, contents, config):
+            seen_400_calls.append(list(contents))
+            if len(seen_400_calls) == 1:
+                raise RuntimeError("400 INVALID_ARGUMENT: Function call thought_signature expired or invalid.")
+            return _mk_response(text="Succeeded cleanly via digest fallback!", thoughts_tokens=400)
+
+    r_400 = run_api_brain_task(
+        task="Finish after 400 fallback",
+        resume_task_id="bin_resume_01",
+        ledger=led,
+        client=SimpleNamespace(models=RejectReplay400Models()),
+        checkpoints_dir=ckpt_dir,
+        progress_callback=progress_evs.append,
+    )
+    assert r_400["status"] == "ok"
+    assert r_400["resume_mode"] == "digest_fallback"
+    assert "replayed_turns" not in r_400
+    assert len(seen_400_calls) == 2
+    assert len(seen_400_calls[0]) == 3  # First attempt tried structured replay
+    assert len(seen_400_calls[1]) == 1  # Fallback rebuilt single-turn compressed digest
+    digest_prompt_txt = seen_400_calls[1][0].parts[0].text
+    assert "NOTE: Resumed from a compressed text digest, not full verbatim prior turns." in digest_prompt_txt
+    fb_evs = [e for e in progress_evs if e.get("phase") == "resume_replay_fallback"]
+    assert len(fb_evs) == 1 and "400 INVALID_ARGUMENT" in fb_evs[0]["error"]
+
+    # 4) _build_context_digest default max_chars == 120_000 and preserves newest turns when truncated
+    assert engine.DEFAULT_DIGEST_MAX_CHARS == 120_000
+    synth_turns = [
+        {"role": "user" if i % 2 == 0 else "model", "parts": [{"type": "text", "text": f"TURN_MARKER_{i:02d}_" + ("x" * 180)}]}
+        for i in range(1, 31)
+    ]
+    tight_digest = engine._build_context_digest(synth_turns, [], "Short summary", max_chars=1200)
+    assert len(tight_digest) <= 1200
+    assert "TURN_MARKER_30_" in tight_digest  # Newest turn preserved!
+    assert "TURN_MARKER_01_" not in tight_digest  # Oldest turn omitted instead of chopping tail!
+
+
+def test_v212_fix2_write_file_append_no_stream_fc_args_post_thought_idle_steering_and_aborted_attempts(
+    tmp_path: Path, monkeypatch
+):
+    import engine
+    import tools_local
+
+    monkeypatch.setattr(engine, "RETRY_BACKOFF_SEC", 0.0)
+    assert engine.STANDARD_STREAM_IDLE_SEC == 300.0
+    assert engine.FLEX_STREAM_IDLE_SEC == 120.0
+
+    # 1) write_file append=False (default overwrite) + append=True + declaration + STATIC_SYSTEM_INSTRUCTION
+    target = tmp_path / "nested" / "report.md"
+    w1 = tools_local.execute_tool("write_file", {"path": str(target), "content": "Section 1\n"})
+    assert w1["ok"] is True and w1["append"] is False
+    assert w1["bytes"] == 10 and w1["total_bytes"] == 10
+    assert target.read_text(encoding="utf-8") == "Section 1\n"
+
+    w2 = tools_local.execute_tool("write_file", {"path": str(target), "content": "Section 2\n", "append": True})
+    assert w2["ok"] is True and w2["append"] is True
+    assert w2["bytes"] == 10 and w2["total_bytes"] == 20
+    assert target.read_text(encoding="utf-8") == "Section 1\nSection 2\n"
+
+    w3 = tools_local.execute_tool("write_file", {"path": str(target), "content": "Fresh\n", "append": False})
+    assert w3["ok"] is True and w3["append"] is False and w3["total_bytes"] == 6
+    assert target.read_text(encoding="utf-8") == "Fresh\n"
+
+    full_decls = {d.name: d for d in engine.get_tools_for_mode("full")[0].function_declarations}
+    wf_decl = full_decls["write_file"]
+    assert "append" in wf_decl.parameters.properties
+    assert "15-20 kb" in wf_decl.description.lower()
+    assert "append=true" in engine.STATIC_SYSTEM_INSTRUCTION.lower()
+
+    # 2) Verify stream_function_call_arguments is NEVER set in GenerateContentConfig (unsupported on Gemini Developer API mldev)
+    seen_cfgs: list[Any] = []
+
+    class InspectCfgModels:
+        def generate_content(self, model, contents, config):
+            seen_cfgs.append(config)
+            if _is_wrapup_config(config):
+                return _mk_response(text="Wrapup ok.", thoughts_tokens=100)
+            return _mk_response(
+                function_calls=[SimpleNamespace(name="list_dir", args={"path": str(tmp_path)})],
+                thoughts_tokens=200,
+            )
+
+    led = SpendLedger(tmp_path / "ledger.db")
+    run_api_brain_task(
+        task="Check tool_config",
+        workspace=str(tmp_path),
+        max_turns=1,
+        ledger=led,
+        client=SimpleNamespace(models=InspectCfgModels()),
+        checkpoints_dir=tmp_path / "ckpts",
+    )
+    assert len(seen_cfgs) == 2  # allow_tools=True and allow_tools=False (wrapup)
+    for cfg in seen_cfgs:
+        tc = getattr(cfg, "tool_config", None)
+        fcc = getattr(tc, "function_calling_config", None) if tc is not None else None
+        assert getattr(fcc, "stream_function_call_arguments", None) is None
+
+    # 3) Post-thought idle_timeout (thought_chars > 0, output_chars == 0) injects transient steering on attempt 2 ONLY
+    #    without permanently mutating `contents` on Turn 2, and tracks `untracked_aborted_attempts`.
+    evs_steered: list[dict] = []
+    seen_attempt_texts: list[list[str]] = []
+
+    class PostThoughtIdleStreamModels:
+        def __init__(self):
+            self.calls = 0
+
+        def generate_content_stream(self, model, contents, config):
+            self.calls += 1
+            all_txts = [
+                getattr(p, "text", "") or ""
+                for t_obj in contents
+                for p in (t_obj.parts or [])
+                if getattr(p, "text", None)
+            ]
+            seen_attempt_texts.append(all_txts)
+            if self.calls == 1:
+                # Attempt 1 of Turn 1: emits thought chunks, zero visible output, then idle_timeout!
+                yield types.GenerateContentResponse(
+                    candidates=[
+                        types.Candidate(
+                            content=types.Content(role="model", parts=[types.Part(text="Planning huge 60KB write_file...", thought=True)])
+                        )
+                    ]
+                )
+                raise TimeoutError("Stream idle_timeout after 300.0s (chunks=1)")
+            if self.calls == 2:
+                # Attempt 2 of Turn 1: sees transient steering notice -> splits into small write_file
+                yield types.GenerateContentResponse(
+                    candidates=[
+                        types.Candidate(
+                            content=types.Content(
+                                role="model",
+                                parts=[
+                                    types.Part(
+                                        function_call=types.FunctionCall(
+                                            id="wf_1",
+                                            name="write_file",
+                                            args={"path": str(target), "content": "Chunked section\n", "append": False},
+                                        ),
+                                        thought_signature=b"sig-wf-1",
+                                    )
+                                ],
+                            ),
+                            finish_reason=types.FinishReason.STOP,
+                        )
+                    ],
+                    usage_metadata=types.GenerateContentResponseUsageMetadata(
+                        prompt_token_count=700, candidates_token_count=30, thoughts_token_count=200, total_token_count=930
+                    ),
+                )
+                return
+            # Turn 2: transient notice from Turn 1 Attempt 2 MUST NOT remain in permanent `contents`!
+            yield types.GenerateContentResponse(
+                candidates=[
+                    types.Candidate(
+                        content=types.Content(role="model", parts=[types.Part(text="Wrote file cleanly in chunks.")]),
+                        finish_reason=types.FinishReason.STOP,
+                    )
+                ],
+                usage_metadata=types.GenerateContentResponseUsageMetadata(
+                    prompt_token_count=800, candidates_token_count=20, thoughts_token_count=150, total_token_count=970
+                ),
+            )
+
+    led_steer = SpendLedger(tmp_path / "ledger_steer.db")
+    r_steer = run_api_brain_task(
+        task="Write report",
+        service_tier="standard",
+        workspace=str(tmp_path),
+        ledger=led_steer,
+        client=SimpleNamespace(models=PostThoughtIdleStreamModels(), close=lambda: None),
+        checkpoints_dir=tmp_path / "ckpts_steer",
+        progress_callback=evs_steered.append,
+    )
+    assert r_steer["status"] == "ok"
+    assert r_steer["untracked_aborted_attempts"] == 1
+    assert not any("timed out silently after thinking" in t for t in seen_attempt_texts[0])
+    assert any("timed out silently after thinking" in t for t in seen_attempt_texts[1])  # Injected on attempt 2!
+    assert not any("timed out silently after thinking" in t for t in seen_attempt_texts[2])  # NOT permanently in contents!
+    retry_evs = [e for e in evs_steered if e.get("phase") == "retrying_api"]
+    assert len(retry_evs) == 1
+    assert retry_evs[0]["chunks_received"] == 1
+    assert retry_evs[0]["thought_chars"] > 0
+    # Ledger recorded ONLY the 2 completed turns (no bogus fabricated row for the aborted attempt)
+    with led_steer._connect() as con:
+        row_cnt = con.execute("SELECT COUNT(*) FROM api_calls").fetchone()[0]
+    assert row_cnt == 2
+
+    # 4) Cold queue timeout with chunks_received == 0 must NOT inject post-thought steering notice
+    seen_cold_texts: list[list[str]] = []
+
+    class ColdTimeoutStreamModels:
+        def __init__(self):
+            self.calls = 0
+
+        def generate_content_stream(self, model, contents, config):
+            self.calls += 1
+            seen_cold_texts.append(
+                [getattr(p, "text", "") or "" for t_obj in contents for p in (t_obj.parts or []) if getattr(p, "text", None)]
+            )
+            if self.calls == 1:
+                raise TimeoutError("Stream idle_timeout after 300.0s (chunks=0)")
+            yield types.GenerateContentResponse(
+                candidates=[
+                    types.Candidate(
+                        content=types.Content(role="model", parts=[types.Part(text="Recovered after cold queue.")]),
+                        finish_reason=types.FinishReason.STOP,
+                    )
+                ],
+                usage_metadata=types.GenerateContentResponseUsageMetadata(
+                    prompt_token_count=500, candidates_token_count=15, thoughts_token_count=150, total_token_count=665
+                ),
+            )
+
+    r_cold = run_api_brain_task(
+        task="Cold queue test",
+        service_tier="standard",
+        ledger=led_steer,
+        client=SimpleNamespace(models=ColdTimeoutStreamModels(), close=lambda: None),
+        checkpoints_dir=tmp_path / "ckpts_steer",
+    )
+    assert r_cold["status"] == "ok"
+    assert "untracked_aborted_attempts" not in r_cold  # 0 chunks received -> 0 partial streams lost
+    assert not any("timed out silently after thinking" in t for call_txts in seen_cold_texts for t in call_txts)
+
+    # 5) _api_error_response also includes untracked_aborted_attempts when > 0
+    class AlwaysFailAfterChunkStream:
+        def generate_content_stream(self, model, contents, config):
+            yield types.GenerateContentResponse(
+                candidates=[types.Candidate(content=types.Content(role="model", parts=[types.Part(text="th", thought=True)]))]
+            )
+            raise TimeoutError("Stream idle_timeout after 300.0s (chunks=1)")
+
+    r_fail = run_api_brain_task(
+        task="Fail both attempts after chunks",
+        service_tier="standard",
+        ledger=led_steer,
+        client=SimpleNamespace(models=AlwaysFailAfterChunkStream(), close=lambda: None),
+        checkpoints_dir=tmp_path / "ckpts_steer",
+    )
+    assert r_fail["status"] == "api_error"
+    assert r_fail["untracked_aborted_attempts"] == 2
+
+
+def test_v212_fix3_recent_events_errors_job_archiving_resume_accounting_and_budget_semantics(
+    tmp_path: Path, monkeypatch
+):
+    import threading
+    import engine
+    import server
+
+    jobs_dir = tmp_path / "jobs"
+    ckpts_dir = tmp_path / "ckpts"
+    monkeypatch.setenv("API_BRAIN_DB_PATH", str(tmp_path / "ledger.db"))
+    monkeypatch.setenv("API_BRAIN_JOBS_DIR", str(jobs_dir))
+    monkeypatch.setenv("API_BRAIN_CHECKPOINTS_DIR", str(ckpts_dir))
+
+    jm = server.JobManager(jobs_dir=jobs_dir, checkpoints_dir=ckpts_dir)
+
+    # 1) _on_progress preserves error & reason (truncated <=240 chars) in recent_events, sets & clears last_error
+    step_ready = threading.Event()
+    proceed_clear = threading.Event()
+    finish_gate = threading.Event()
+    cleared_checked = threading.Event()
+
+    def progress_error_runner(**kwargs):
+        cb = kwargs["progress_callback"]
+        long_err = "503 UNAVAILABLE: " + ("E" * 300)
+        cb({"phase": "retrying_api", "turn": 1, "active_service_tier": "flex", "error": long_err})
+        cb({"phase": "upgrading_flex_to_standard", "turn": 1, "active_service_tier": "standard", "reason": "flex_transient_error: 503"})
+        step_ready.set()
+        proceed_clear.wait(timeout=5.0)
+        cb({"phase": "api_responded", "turn": 1, "active_service_tier": "standard"})
+        cleared_checked.set()
+        finish_gate.wait(timeout=5.0)
+        return {
+            "status": "ok",
+            "stop_reason": "completed",
+            "task_id": kwargs["task_id_override"],
+            "answer": "Done.",
+            "footer": "[Usage | mock]",
+        }
+
+    s1 = jm.start_job(task="Progress error test", runner=progress_error_runner)
+    jid1 = s1["job_id"]
+    assert step_ready.wait(timeout=2.0)
+    snap_err = jm.poll_job(jid1, wait_sec=0)
+    assert "last_error" in snap_err and "flex_transient_error" in snap_err["last_error"]
+    ev_by_phase = {e["phase"]: e for e in snap_err["recent_events"]}
+    assert "503 UNAVAILABLE" in ev_by_phase["retrying_api"]["error"]
+    assert len(ev_by_phase["retrying_api"]["error"]) <= 240
+    assert ev_by_phase["upgrading_flex_to_standard"]["reason"] == "flex_transient_error: 503"
+
+    proceed_clear.set()
+    assert cleared_checked.wait(timeout=2.0)
+    snap_cleared = jm.poll_job(jid1, wait_sec=0)
+    assert "last_error" not in snap_cleared  # Cleared on api_responded!
+    finish_gate.set()
+    done1 = jm.poll_job(jid1, wait_sec=5)
+    assert done1["status"] == "ok"
+
+    # 2) Archiving prior jobs/<id>.json -> jobs/<id>.seg1.json, seg2.json on resume
+    resumable_jid = "job_resume_arch"
+    jobs_dir.mkdir(parents=True, exist_ok=True)
+    (jobs_dir / f"{resumable_jid}.json").write_text(
+        json.dumps({"status": "cancelled", "stop_reason": "cancelled", "job_id": resumable_jid, "turns": 5}),
+        encoding="utf-8",
+    )
+
+    def quick_runner_seg2(**kwargs):
+        return {"status": "wall_timeout", "stop_reason": "wall_timeout", "task_id": kwargs["task_id_override"], "turns": 3}
+
+    jm.start_job(task="", resume_task_id=resumable_jid, runner=quick_runner_seg2)
+    res_seg2 = jm.poll_job(resumable_jid, wait_sec=5)
+    assert res_seg2["status"] == "wall_timeout"
+    seg1_path = jobs_dir / f"{resumable_jid}.seg1.json"
+    assert seg1_path.exists()
+    assert json.loads(seg1_path.read_text(encoding="utf-8"))["status"] == "cancelled"
+
+    def quick_runner_seg3(**kwargs):
+        return {"status": "ok", "stop_reason": "completed", "task_id": kwargs["task_id_override"], "turns": 2}
+
+    jm.start_job(task="Finish", resume_task_id=resumable_jid, runner=quick_runner_seg3)
+    res_seg3 = jm.poll_job(resumable_jid, wait_sec=5)
+    assert res_seg3["status"] == "ok"
+    seg2_path = jobs_dir / f"{resumable_jid}.seg2.json"
+    assert seg2_path.exists()
+    assert json.loads(seg2_path.read_text(encoding="utf-8"))["status"] == "wall_timeout"
+
+    # 3) Per-task resume budget semantics + cumulative turns/tools/footer accounting
+    led = SpendLedger(tmp_path / "ledger.db")
+    led.set_global_daily_limit(100.0)
+    sample = tmp_path / "s.txt"
+    sample.write_text("ok\n", encoding="utf-8")
+
+    # Case A: Cancelled at $1.83 -> resuming with default $10.00 enforces remaining $8.17 cumulative budget (NOT $11.83/$20.00!)
+    engine.save_checkpoint(
+        ckpts_dir,
+        {
+            "version": 2,
+            "task_id": "ckpt_cancel_budget",
+            "task": "Big research task",
+            "model_alias": "carbon_high",
+            "mode": "full",
+            "service_tier": "standard",
+            "workspace": str(tmp_path),
+            "turns_run": 22,
+            "tool_calls": 74,
+            "task_cost_usd": 1.83,
+            "stop_reason": "cancelled",
+            "summary": "Cancelled after 22 turns.",
+            "tool_history": [],
+            "conversation_turns": [{"role": "user", "parts": [{"type": "text", "text": "Big research task"}]}],
+        },
+    )
+
+    # Each Carbon Standard turn with 150k thoughts + 5k out costs ~$3.10 -> 3 turns = ~$9.30 >= $8.17 remaining!
+    # (Whereas without cumulative remaining budget, $9.30 < $10.00 would run a 4th turn to ~$12.40 + $1.83 = $14.23!)
+    class HeavyCarbonModels:
+        def __init__(self):
+            self.work_turns = 0
+
+        def generate_content(self, model, contents, config):
+            if _is_wrapup_config(config):
+                return _mk_response(text="Budget cap reached cleanly at cumulative $10.", prompt_tokens=1000, thoughts_tokens=100, candidates_tokens=50)
+            self.work_turns += 1
+            return _mk_response(
+                function_calls=[SimpleNamespace(name="read_file", args={"path": str(sample), "start_line": self.work_turns})],
+                prompt_tokens=10_000,
+                candidates_tokens=5_000,
+                thoughts_tokens=150_000,
+            )
+
+    hm = HeavyCarbonModels()
+    r_cum = run_api_brain_task(
+        task="Continue research",
+        resume_task_id="ckpt_cancel_budget",
+        task_budget_usd=10.00,
+        ledger=led,
+        client=SimpleNamespace(models=hm),
+        checkpoints_dir=ckpts_dir,
+    )
+    assert r_cum["stop_reason"] == "task_budget_reached"
+    assert r_cum["budget_scope"] == "cumulative_remaining"
+    assert abs(r_cum["effective_segment_budget_usd"] - 8.17) < 1e-4
+    assert hm.work_turns == 3  # Stopped as soon as segment spend (~$9.42) crossed $8.17 remaining!
+    assert r_cum["prior_turns_run"] == 22
+    assert r_cum["turns"] == 4  # 3 work turns + 1 cheap wrap-up turn
+    assert r_cum["cumulative_turns_run"] == 26
+    assert r_cum["prior_tool_calls"] == 74
+    assert r_cum["tool_calls"] == 3
+    assert r_cum["cumulative_tool_calls"] == 77
+    assert "total)" in r_cum["footer"]  # Footer explicitly shows ($X.XXX total) on resumed task!
+
+    # Case B: Resuming a `task_budget_reached` checkpoint with task_budget_usd=0.80 after spending $1.30
+    #         gives a fresh $0.80 segment budget (does NOT stop at 0 turns!)
+    engine.save_checkpoint(
+        ckpts_dir,
+        {
+            "version": 2,
+            "task_id": "ckpt_budget_reached",
+            "task": "Budget-paused task",
+            "model_alias": "neon_xhigh",
+            "mode": "full",
+            "service_tier": "standard",
+            "workspace": str(tmp_path),
+            "turns_run": 5,
+            "tool_calls": 10,
+            "task_cost_usd": 1.30,
+            "stop_reason": "task_budget_reached",
+            "summary": "Hit budget.",
+            "tool_history": [],
+            "conversation_turns": [{"role": "user", "parts": [{"type": "text", "text": "Budget-paused task"}]}],
+        },
+    )
+
+    class QuickFinishModels:
+        def generate_content(self, model, contents, config):
+            return _mk_response(text="Completed with incremental $0.80 budget!", prompt_tokens=1000, thoughts_tokens=500)
+
+    r_seg = run_api_brain_task(
+        task="Finish up",
+        resume_task_id="ckpt_budget_reached",
+        task_budget_usd=0.80,
+        ledger=led,
+        client=SimpleNamespace(models=QuickFinishModels()),
+        checkpoints_dir=ckpts_dir,
+    )
+    assert r_seg["status"] == "ok"
+    assert r_seg["turns"] == 1
+    assert r_seg["budget_scope"] == "segment"
+    assert abs(r_seg["effective_segment_budget_usd"] - 0.80) < 1e-6
+    assert "total)" in r_seg["footer"]
+
+    # Case C: Cancelled at $1.83, resumed with small incremental task_budget_usd=0.80 (< $1.83) -> treated as segment budget
+    r_inc = run_api_brain_task(
+        task="Small incremental pass",
+        resume_task_id="ckpt_cancel_budget",  # Note: ckpt_cancel_budget is now task_budget_reached from r_cum; save a cancelled one
+        task_budget_usd=0.80,
+        ledger=led,
+        client=SimpleNamespace(models=QuickFinishModels()),
+        checkpoints_dir=ckpts_dir,
+    )
+    assert r_inc["status"] == "ok"
+    assert r_inc["budget_scope"] == "segment"
+
+    engine.save_checkpoint(
+        ckpts_dir,
+        {
+            "version": 2,
+            "task_id": "ckpt_cancel_small_inc",
+            "task": "Cancelled at $1.83",
+            "model_alias": "neon_xhigh",
+            "mode": "full",
+            "service_tier": "standard",
+            "workspace": str(tmp_path),
+            "turns_run": 8,
+            "tool_calls": 12,
+            "task_cost_usd": 1.83,
+            "stop_reason": "cancelled",
+            "summary": "Cancelled.",
+            "tool_history": [],
+            "conversation_turns": [{"role": "user", "parts": [{"type": "text", "text": "Cancelled at $1.83"}]}],
+        },
+    )
+    r_inc2 = run_api_brain_task(
+        task="Incremental $0.80 on cancelled",
+        resume_task_id="ckpt_cancel_small_inc",
+        task_budget_usd=0.80,
+        ledger=led,
+        client=SimpleNamespace(models=QuickFinishModels()),
+        checkpoints_dir=ckpts_dir,
+    )
+    assert r_inc2["status"] == "ok"
+    assert r_inc2["turns"] == 1
+    assert r_inc2["budget_scope"] == "segment"
+    assert abs(r_inc2["effective_segment_budget_usd"] - 0.80) < 1e-6
+
+
+# ---------------------------------------------------------------------------
+# v2.2.0 tests: max_output_tokens, disable_tools, concise, no LOW wrap-up demotion,
+# >=10s X-Server-Timeout floor, and routine tool-turn Flex depth-drop immunity
+# ---------------------------------------------------------------------------
+
+
+def test_v220_max_output_tokens_disable_tools_and_concise_controls(tmp_path: Path):
+    import engine
+    import server
+
+    led = SpendLedger(tmp_path / "ledger.db")
+    ckpts = tmp_path / "ckpts"
+
+    # 1) Validation rejects invalid max_output_tokens upfront in both engine and JobManager
+    for bad in (0, -50, 65537, True, "bad"):
+        with pytest.raises(ValueError):
+            run_api_brain_task(task="Hi", max_output_tokens=bad, ledger=led, client=SimpleNamespace(models=None))
+        jm = server.JobManager(jobs_dir=tmp_path / "jobs", checkpoints_dir=ckpts)
+        with pytest.raises(ValueError):
+            jm.start_job(task="Hi", max_output_tokens=bad)
+
+    # 2) disable_tools=True + concise=True + max_output_tokens=4096
+    seen_cfgs = []
+
+    class DirectModels:
+        def generate_content(self, model, contents, config):
+            seen_cfgs.append(config)
+            return _mk_response(text="Crisp direct summary.", thoughts_tokens=900)
+
+    res = run_api_brain_task(
+        task="Summarize in 3 sentences.",
+        model_alias="carbon_high",
+        mode="verify",
+        max_output_tokens=4096,
+        disable_tools=True,
+        concise=True,
+        ledger=led,
+        client=SimpleNamespace(models=DirectModels()),
+        checkpoints_dir=ckpts,
+    )
+    assert res["status"] == "ok"
+    assert res["max_output_tokens"] == 4096
+    assert res["disable_tools"] is True
+    assert res["concise"] is True
+    assert len(seen_cfgs) == 1
+    cfg = seen_cfgs[0]
+    assert cfg.tools is None
+    assert cfg.tool_config is None
+    assert cfg.max_output_tokens == 4096
+    assert "CONCISE OUTPUT CONTRACT (ACTIVE)" in cfg.system_instruction
+    assert "Tools are disabled" in cfg.system_instruction
+    assert "User-Constraint Precedence" in cfg.system_instruction
+
+    # 3) All default mode system instructions include User-Constraint Precedence without concise appendix
+    for m in ("full", "plan", "verify"):
+        default_si = engine.get_system_instruction(m)
+        assert "User-Constraint Precedence" in default_si
+        assert "CONCISE OUTPUT CONTRACT (ACTIVE)" not in default_si
+        concise_si = engine.get_system_instruction(m, concise=True)
+        assert "CONCISE OUTPUT CONTRACT (ACTIVE)" in concise_si
+
+    # 4) Async start_job forwards max_output_tokens, disable_tools, concise
+    captured_async = {}
+
+    def fake_runner(**kwargs):
+        captured_async.update(kwargs)
+        return {"status": "ok", "stop_reason": "completed", "answer": "Done", "footer": "[Usage | mock]"}
+
+    jm = server.JobManager(jobs_dir=tmp_path / "jobs2", checkpoints_dir=ckpts)
+    st = jm.start_job(
+        task="Blind audit",
+        model="carbon_high",
+        mode="verify",
+        service_tier="flex",
+        max_output_tokens=8192,
+        disable_tools=True,
+        concise=True,
+        runner=fake_runner,
+    )
+    polled = jm.poll_job(st["job_id"], wait_sec=5)
+    assert polled["status"] == "ok"
+    assert captured_async["max_output_tokens"] == 8192
+    assert captured_async["disable_tools"] is True
+    assert captured_async["concise"] is True
+
+
+def test_v220_wrapup_preserves_thinking_level_and_caps_by_caller_max_output_tokens(tmp_path: Path):
+    led = SpendLedger(tmp_path / "ledger.db")
+    ckpts = tmp_path / "ckpts"
+    f = tmp_path / "a.txt"
+    f.write_text("abc", encoding="utf-8")
+
+    cfgs = []
+
+    class FuseModels:
+        def generate_content(self, model, contents, config):
+            cfgs.append(config)
+            if _is_wrapup_config(config):
+                return _mk_response(text="Full-depth wrap-up.", thoughts_tokens=1800)
+            return _mk_response(
+                function_calls=[SimpleNamespace(name="read_file", args={"path": str(f)})],
+                thoughts_tokens=1500,
+            )
+
+    res = run_api_brain_task(
+        task="Read file and finish",
+        model_alias="neon_xhigh",
+        workspace=str(tmp_path),
+        max_turns=1,
+        max_output_tokens=6000,
+        concise=True,
+        ledger=led,
+        client=SimpleNamespace(models=FuseModels()),
+        checkpoints_dir=ckpts,
+    )
+    assert res["stop_reason"] == "safety_turn_fuse"
+    assert len(cfgs) == 2
+    main_cfg, wrap_cfg = cfgs
+    assert main_cfg.thinking_config.thinking_level == types.ThinkingLevel.XHIGH
+    assert wrap_cfg.thinking_config.thinking_level == types.ThinkingLevel.XHIGH
+    assert wrap_cfg.max_output_tokens == 6000  # Capped by caller's 6000 instead of 65536!
+    assert wrap_cfg.tools == main_cfg.tools
+    assert wrap_cfg.tool_config is None
+
+    # Checkpoint preserves max_output_tokens & concise for resume
+    saved = json.loads(Path(res["checkpoint_path"]).read_text(encoding="utf-8"))
+    assert saved["max_output_tokens"] == 6000
+    assert saved["concise"] is True
+    assert saved["disable_tools"] is False
+
+
+def test_v220_min_http_timeout_15s_and_never_sends_sub_10s_server_timeout_header(tmp_path: Path, monkeypatch):
+    import engine
+
+    assert engine.MIN_HTTP_TIMEOUT_SEC >= 15.0
+    assert engine.MIN_SERVER_TIMEOUT_SEC >= 10
+
+    led = SpendLedger(tmp_path / "ledger.db")
+    ckpts = tmp_path / "ckpts"
+    f = tmp_path / "x.txt"
+    f.write_text("data", encoding="utf-8")
+    clock = {"t": 100.0}
+    monkeypatch.setattr(engine.time, "monotonic", lambda: clock["t"])
+
+    headers_seen = []
+
+    class SlowWallModels:
+        def generate_content(self, model, contents, config):
+            headers_seen.append(int(config.http_options.headers["X-Server-Timeout"]))
+            if _is_wrapup_config(config):
+                return _mk_response(text="Clean wall-timeout wrapup.", thoughts_tokens=400)
+            # Turn 1 consumes 54s of a 60s wall cap -> only 6s left (<10s floor!)
+            clock["t"] += 54.0
+            return _mk_response(
+                function_calls=[SimpleNamespace(name="read_file", args={"path": str(f)})],
+                thoughts_tokens=1000,
+            )
+
+    res = run_api_brain_task(
+        task="Inspect with 60s wall cap",
+        model_alias="carbon_high",
+        workspace=str(tmp_path),
+        max_wall_sec=60,
+        ledger=led,
+        client=SimpleNamespace(models=SlowWallModels()),
+        checkpoints_dir=ckpts,
+    )
+    # Turn 2 must stop cleanly into wall_timeout instead of sending X-Server-Timeout: 6..8s (HTTP 400)!
+    assert res["stop_reason"] == "wall_timeout"
+    assert len(headers_seen) == 2  # Turn 1 + clean wrap-up
+    assert all(h >= 10 for h in headers_seen)
+
+
+def test_v220_routine_carbon_tool_turns_do_not_false_trigger_flex_depth_drop(tmp_path: Path):
+    led = SpendLedger(tmp_path / "ledger.db")
+    ckpts = tmp_path / "ckpts"
+    files = []
+    for i in range(4):
+        p = tmp_path / f"f{i}.txt"
+        p.write_text(f"v{i}", encoding="utf-8")
+        files.append(p)
+
+    # Reproduces real Carbon telemetry from jobs 8f9569196ccb (peak=2879 -> 840 -> 850) & 83e3bdd0c08c (peak=430 -> 91 -> 65)
+    for seq in ((2879, 840, 850, 12000), (430, 91, 65, 2500)):
+        tiers = []
+
+        class RoutineCarbonModels:
+            def generate_content(self, model, contents, config):
+                tiers.append(config.service_tier.value)
+                idx = len(tiers) - 1
+                if idx < 3:
+                    return _mk_response(
+                        function_calls=[SimpleNamespace(name="read_file", args={"path": str(files[idx])})],
+                        thoughts_tokens=seq[idx],
+                    )
+                return _mk_response(text="Final thorough answer on Flex.", thoughts_tokens=seq[3])
+
+        res = run_api_brain_task(
+            task="Audit files on Flex",
+            model_alias="carbon_high",
+            service_tier="flex",
+            workspace=str(tmp_path),
+            ledger=led,
+            client=SimpleNamespace(models=RoutineCarbonModels()),
+            checkpoints_dir=ckpts,
+        )
+        assert res["status"] == "ok"
+        assert tiers == ["flex", "flex", "flex", "flex"]
+        assert res["flex_upgraded_to_standard"] is False
+        assert res["flex_upgrade_reason"] == ""
+
+
+def test_v220_mcp_tool_schemas_expose_new_parameters():
+    import asyncio
+    import server
+
+    tools = asyncio.run(server.mcp.list_tools())
+    by_name = {t.name: t for t in tools}
+    assert set(by_name.keys()) == set(server.LOADED_TOOLS)
+    for tname in ("api_brain_run", "api_brain_start"):
+        schema = getattr(by_name[tname], "input_schema", None) or getattr(by_name[tname], "inputSchema", {})
+        props = schema.get("properties", {})
+        assert "max_output_tokens" in props
+        assert "disable_tools" in props
+        assert "concise" in props
+
+
+# ---------------------------------------------------------------------------
+# v2.3.0 tests: max-intelligence fidelity, cache-preserving wrap-up, attachments, wall timeout
+# ---------------------------------------------------------------------------
+
+
+def test_v230_wrapup_preserves_none_tool_config_for_cache_and_falls_back_to_mode_none_if_model_calls_tool(tmp_path: Path):
+    import engine
+    from engine import run_api_brain_task
+    from ledger import SpendLedger
+
+    led = SpendLedger(db_path=tmp_path / "ledger.db")
+    ckpts = tmp_path / "ckpts"
+    (tmp_path / "a.txt").write_text("alpha", encoding="utf-8")
+
+    # Case 1: primary wrap-up answers cleanly with tool_config=None (single wrap-up call)
+    cfgs1 = []
+
+    class CleanWrapModels:
+        def generate_content(self, *, model, contents, config):
+            cfgs1.append(config)
+            if len(cfgs1) == 1:
+                return _mk_response(function_calls=[SimpleNamespace(name="list_dir", args={"path": str(tmp_path)}, id="fc1")])
+            return _mk_response(text="Clean wrap-up answer.")
+
+    res1 = run_api_brain_task(
+        task="List dir",
+        model_alias="carbon_high",
+        workspace=str(tmp_path),
+        max_turns=1,
+        ledger=led,
+        client=SimpleNamespace(models=CleanWrapModels()),
+        checkpoints_dir=ckpts,
+    )
+    assert res1["stop_reason"] == "safety_turn_fuse"
+    assert len(cfgs1) == 2
+    assert cfgs1[1].tool_config is None
+    assert cfgs1[1].tools == cfgs1[0].tools
+    assert cfgs1[1].max_output_tokens == 65536
+    assert cfgs1[1].http_options.headers["X-Server-Timeout"] == str(int(engine.WRAPUP_SERVER_TIMEOUT_SEC))
+    assert "Clean wrap-up answer." in res1["answer"]
+
+    # Case 2: primary wrap-up ignores no-tools notice and emits a tool call with empty text -> retries once with Mode.NONE
+    cfgs2 = []
+
+    class StubbornWrapModels:
+        def generate_content(self, *, model, contents, config):
+            cfgs2.append(config)
+            if len(cfgs2) == 1:
+                return _mk_response(function_calls=[SimpleNamespace(name="list_dir", args={"path": str(tmp_path)}, id="fc1")])
+            if len(cfgs2) == 2:
+                return _mk_response(text="", function_calls=[SimpleNamespace(name="list_dir", args={"path": str(tmp_path)}, id="fc2")])
+            return _mk_response(text="Fallback Mode.NONE wrap-up answer.")
+
+    res2 = run_api_brain_task(
+        task="List dir",
+        model_alias="carbon_high",
+        workspace=str(tmp_path),
+        max_turns=1,
+        ledger=led,
+        client=SimpleNamespace(models=StubbornWrapModels()),
+        checkpoints_dir=ckpts,
+    )
+    assert res2["stop_reason"] == "safety_turn_fuse"
+    assert len(cfgs2) == 3
+    assert cfgs2[1].tool_config is None
+    assert cfgs2[2].tool_config.function_calling_config.mode.value == "NONE"
+    assert "Fallback Mode.NONE wrap-up answer." in res2["answer"]
+
+
+def test_v230_max_output_tokens_thinking_starvation_auto_recovers_to_65536(tmp_path: Path):
+    from engine import run_api_brain_task
+    from ledger import SpendLedger
+
+    led = SpendLedger(db_path=tmp_path / "ledger.db")
+    ckpts = tmp_path / "ckpts"
+    progress_events = []
+    seen_caps = []
+
+    class StarvedThenOkModels:
+        def generate_content(self, *, model, contents, config):
+            seen_caps.append(config.max_output_tokens)
+            if len(seen_caps) == 1:
+                return _mk_response(
+                    text="",
+                    thoughts_tokens=2000,
+                    candidates_tokens=0,
+                    finish_reason="MAX_TOKENS",
+                )
+            return _mk_response(text="Full unstarved answer.", thoughts_tokens=3000, candidates_tokens=120, finish_reason="STOP")
+
+    res = run_api_brain_task(
+        task="Analyze deeply",
+        model_alias="carbon_high",
+        workspace=str(tmp_path),
+        disable_tools=True,
+        max_output_tokens=2048,
+        ledger=led,
+        client=SimpleNamespace(models=StarvedThenOkModels()),
+        checkpoints_dir=ckpts,
+        progress_callback=lambda ev: progress_events.append(ev),
+    )
+    assert res["status"] == "ok"
+    assert seen_caps == [2048, 65536]
+    assert res["max_output_tokens"] == 65536
+    assert res["answer"] == "Full unstarved answer."
+    assert any(ev.get("phase") == "max_tokens_starvation_recovery" for ev in progress_events)
+
+
+def test_v230_text_attachments_400k_cap_and_explicit_truncation_banner(tmp_path: Path):
+    import engine
+
+    assert engine.MAX_TEXT_ATTACHMENT_CHARS == 400_000
+    assert engine.MAX_TOTAL_TEXT_ATTACHMENTS_CHARS == 1_200_000
+
+    p_mid = tmp_path / "mid.txt"
+    p_mid.write_text("M" * 60_000, encoding="utf-8")
+    parts_mid, _ = engine._load_attachment_parts([str(p_mid)], workspace=str(tmp_path))
+    assert len(parts_mid) == 1
+    assert "truncated" not in parts_mid[0].text
+    assert parts_mid[0].text.count("M") == 60_000
+
+    p_big = tmp_path / "big.txt"
+    p_big.write_text("H" * 350_000 + "Z" * 150_000, encoding="utf-8")
+    parts_big, _ = engine._load_attachment_parts([str(p_big)], workspace=str(tmp_path))
+    txt_big = parts_big[0].text
+    assert "truncated: showing first 300,000 + last 100,000 of 500,000 chars (100,000 chars omitted)" in txt_big
+    assert "H" * 100 in txt_big
+    assert "Z" * 100 in txt_big
+
+    # Total budget cap across 4 x 400k files omits the 4th explicitly
+    files = []
+    for i in range(4):
+        fp = tmp_path / f"f{i}.txt"
+        fp.write_text(str(i) * 400_000, encoding="utf-8")
+        files.append(str(fp))
+    parts_tot, _ = engine._load_attachment_parts(files, workspace=str(tmp_path))
+    assert len(parts_tot) == 4
+    assert "omitted: total text attachment budget (1,200,000 chars) reached" in parts_tot[3].text
+
+
+def test_v230_cua_subagent_uses_neon_xhigh_and_64k_tool_output_cap(tmp_path: Path, monkeypatch):
+    import tools_local
+
+    assert tools_local.MAX_TOOL_OUTPUT_CHARS == 64_000
+
+    captured_cmd = []
+
+    def fake_run(cmd, *, cwd, env, timeout_sec, cancel_event=None):
+        captured_cmd.extend(cmd)
+        return SimpleNamespace(returncode=0, stdout="OK", stderr="")
+
+    monkeypatch.setattr(tools_local, "_run_subprocess_bounded", fake_run)
+    out = tools_local.tool_cua_via_ultra("Click OK", workspace=str(tmp_path))
+    assert out["exit_code"] == 0
+    idx = captured_cmd.index("--model")
+    assert captured_cmd[idx + 1] == "gemini-4-neon-xhigh"
+
+
+def test_v230_wall_exhausted_skips_futile_retry_and_converts_mid_turn_timeout_to_clean_wall_timeout(tmp_path: Path, monkeypatch):
+    import engine
+    from engine import run_api_brain_task
+    from ledger import SpendLedger
+
+    monkeypatch.setattr(engine, "RETRY_BACKOFF_SEC", 0.0)
+    led = SpendLedger(db_path=tmp_path / "ledger.db")
+    ckpts = tmp_path / "ckpts"
+    (tmp_path / "f.txt").write_text("hello", encoding="utf-8")
+
+    # Simulate wall clock starting at 0, turn 1 succeeds fast, turn 2 hits timeout after wall exhausted (t=65 > 60)
+    clock = {"now": 0.0}
+    monkeypatch.setattr(engine.time, "monotonic", lambda: clock["now"])
+
+    calls = []
+
+    class TimeoutAfterTurn1Models:
+        def generate_content(self, *, model, contents, config):
+            calls.append(config)
+            if len(calls) == 1:
+                clock["now"] = 5.0
+                return _mk_response(function_calls=[SimpleNamespace(name="list_dir", args={"path": str(tmp_path)}, id="fc1")])
+            if len(calls) == 2:
+                clock["now"] = 65.0  # Exceeds max_wall_sec=60
+                raise TimeoutError("Read timed out after wall clock exhausted")
+            return _mk_response(text="Clean wall-timeout wrap-up summary.")
+
+    res = run_api_brain_task(
+        task="Timeout mid-task",
+        model_alias="carbon_high",
+        service_tier="flex",
+        workspace=str(tmp_path),
+        max_wall_sec=60,
+        ledger=led,
+        client=SimpleNamespace(models=TimeoutAfterTurn1Models()),
+        checkpoints_dir=ckpts,
+    )
+    assert res["stop_reason"] == "wall_timeout"
+    assert res["status"] == "wall_timeout"
+    # Exactly 3 calls: turn 1 OK, turn 2 timeout (NO futile retry & NO Flex->Std retry), turn 3 clean wrap-up
+    assert len(calls) == 3
+    assert "Clean wall-timeout wrap-up summary." in res["answer"]
+    assert res.get("resume_task_id") == res["task_id"]
+
+
+# ---------------------------------------------------------------------------
+# v2.4.0 tests: "Full Stays Full" Workspace plugin shims, local MCP bridge, native generate_image
+# ---------------------------------------------------------------------------
+
+
+def test_v240_non_recursive_workspace_plugin_cli_shims_first_on_path(tmp_path: Path, monkeypatch):
+    import tools_local
+
+    fake_ls = tmp_path / "fake_language_server"
+    fake_ls.write_text(
+        "#!/bin/sh\n"
+        "# Verify PATH handed to language_server points to real plugin dir and NOT shim dir\n"
+        "echo \"LS_ARGS=$* REAL_WHICH=$(which $2)\"\n",
+        encoding="utf-8",
+    )
+    fake_ls.chmod(0o755)
+
+    pbin_root = tmp_path / "plugin_bin"
+    for name in ("gslides", "gdrive"):
+        d = pbin_root / name
+        d.mkdir(parents=True)
+        exe = d / name
+        exe.write_text("#!/bin/sh\necho REAL_BIN\n", encoding="utf-8")
+        exe.chmod(0o755)
+
+    shim_dir = tmp_path / "shims"
+    monkeypatch.setenv("API_BRAIN_LANGUAGE_SERVER_BIN", str(fake_ls))
+    monkeypatch.setenv("API_BRAIN_PLUGIN_BIN_ROOT", str(pbin_root))
+    monkeypatch.setenv("API_BRAIN_PLUGIN_SHIMS_DIR", str(shim_dir))
+    monkeypatch.setenv("ANTIGRAVITY_PLUGIN_SHIM_DIR", "/var/folders/dead/agy-plugin-cli-stale")
+
+    res = tools_local.tool_run_command("AGY_ACCOUNT=work@example.com gslides readonly info deck123", cwd=str(tmp_path))
+    assert res["exit_code"] == 0, res
+    assert "LS_ARGS=plugin-cli gslides readonly info deck123" in res["stdout"]
+    assert f"REAL_WHICH={pbin_root / 'gslides' / 'gslides'}" in res["stdout"]
+
+
+def test_v240_mcp_server_call_bridge_and_recursive_block(tmp_path: Path, monkeypatch):
+    import sys
+    import tools_local
+
+    fake_mcp_py = tmp_path / "fake_orcaslicer_mcp.py"
+    fake_mcp_py.write_text(
+        "import json, sys\n"
+        "for line in sys.stdin:\n"
+        "    msg = json.loads(line)\n"
+        "    mid = msg.get('id')\n"
+        "    m = msg.get('method')\n"
+        "    if m == 'initialize':\n"
+        "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':mid,'result':{'protocolVersion':'2024-11-05','capabilities':{}}})+'\\n')\n"
+        "        sys.stdout.flush()\n"
+        "    elif m == 'tools/list':\n"
+        "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':mid,'result':{'tools':[{'name':'slice_plate','description':'Slice 3MF','inputSchema':{'type':'object'}}]}})+'\\n')\n"
+        "        sys.stdout.flush()\n"
+        "    elif m == 'tools/call':\n"
+        "        p = msg.get('params') or {}\n"
+        "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':mid,'result':{'content':[{'type':'text','text':'sliced:'+p.get('name')+':'+str((p.get('arguments') or {}).get('plate'))}]}})+'\\n')\n"
+        "        sys.stdout.flush()\n",
+        encoding="utf-8",
+    )
+    cfg_file = tmp_path / "mcp_config.json"
+    cfg_file.write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    "api-brain": {"command": sys.executable, "args": ["server.py"]},
+                    "orcaslicer": {"command": sys.executable, "args": [str(fake_mcp_py)]},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("API_BRAIN_MCP_CONFIG_PATH", str(cfg_file))
+
+    blocked = tools_local.tool_mcp_server_call("api-brain", action="list_tools")
+    assert "forbidden" in blocked["error"].lower()
+
+    listed = tools_local.tool_mcp_server_call("orcaslicer", action="list_tools")
+    assert listed["tool_count"] == 1
+    assert listed["tools"][0]["name"] == "slice_plate"
+
+    called = tools_local.tool_mcp_server_call("orcaslicer", action="call_tool", tool="slice_plate", args_json='{"plate": 2}')
+    assert called["is_error"] is False
+    assert "sliced:slice_plate:2" in called["result"]
+
+
+def test_v240_full_mode_exposes_native_tools_and_generate_image_logs_spend(tmp_path: Path):
+    import engine
+    from engine import run_api_brain_task
+    from ledger import SpendLedger
+
+    decls_full = {d.name for d in engine.get_tools_for_mode("full")[0].function_declarations}
+    assert {"mcp_server_call", "generate_image", "run_command", "delegate_cua_to_ultra", "cua_driver_call"}.issubset(decls_full)
+
+    led = SpendLedger(db_path=tmp_path / "ledger.db")
+    ckpts = tmp_path / "ckpts"
+    calls = []
+    png_magic = b"\x89PNG\r\n\x1a\nFAKEIMAGEBYTES"
+
+    class ImageCapableModels:
+        def generate_content(self, *, model, contents, config):
+            calls.append((model, config))
+            if model == "gemini-3-pro-image":
+                img_part = SimpleNamespace(
+                    inline_data=SimpleNamespace(data=png_magic, mime_type="image/png"),
+                    text=None,
+                    thought=False,
+                    function_call=None,
+                )
+                txt_part = SimpleNamespace(inline_data=None, text="Rendered clean slide graphic.", thought=False, function_call=None)
+                cand = SimpleNamespace(content=SimpleNamespace(role="model", parts=[txt_part, img_part]), finish_reason="STOP")
+                return SimpleNamespace(
+                    candidates=[cand],
+                    function_calls=[],
+                    text="Rendered clean slide graphic.",
+                    usage_metadata=SimpleNamespace(
+                        prompt_token_count=200,
+                        cached_content_token_count=0,
+                        candidates_token_count=1290,
+                        thoughts_token_count=0,
+                        total_token_count=1490,
+                    ),
+                )
+            if len(calls) == 1:
+                return _mk_response(
+                    function_calls=[
+                        SimpleNamespace(
+                            name="generate_image",
+                            args={"prompt": "Isometric dark-factory cell", "output_path": "renders/cell.png", "aspect_ratio": "16:9"},
+                            id="fc_img1",
+                        )
+                    ]
+                )
+            return _mk_response(text="Image generated and verified.")
+
+    res = run_api_brain_task(
+        task="Generate hero graphic",
+        model_alias="neon_xhigh",
+        mode="full",
+        workspace=str(tmp_path),
+        ledger=led,
+        client=SimpleNamespace(models=ImageCapableModels()),
+        checkpoints_dir=ckpts,
+    )
+    assert res["status"] == "ok"
+    out_img = tmp_path / "renders" / "cell.png"
+    assert out_img.is_file()
+    assert out_img.read_bytes() == png_magic
+    assert res["task_cost_usd"] >= 0.15  # Includes gemini-3-pro-image call cost!
+    assert led.get_spent_today() >= 0.15
+
+
+def test_v240_cli_entrypoint_and_version_sync(tmp_path: Path, monkeypatch, capsys):
+    import tomllib
+    import ledger
+    import server
+
+    monkeypatch.setenv("API_BRAIN_DB_PATH", str(tmp_path / "ledger.db"))
+    assert server.main(["--version"]) == 0
+    assert capsys.readouterr().out.strip() == "2.4.0"
+
+    assert server.main(["--help"]) == 0
+    help_out = capsys.readouterr().out
+    assert "autobot-api-brain-mcp 2.4.0" in help_out
+
+    assert server.main(["--status"]) == 0
+    status_data = json.loads(capsys.readouterr().out)
+    assert status_data["server_version"] == "2.4.0"
+
+    # Repo-export version alignment (when running inside checkout)
+    pkg_dir = Path(__file__).resolve().parent
+    pp = pkg_dir / "pyproject.toml"
+    if pp.exists():
+        meta = tomllib.loads(pp.read_text(encoding="utf-8"))
+        assert meta["project"]["version"] == server.SERVER_VERSION
+    repo_root = pkg_dir.parent.parent
+    ver_file = repo_root / "VERSION"
+    if ver_file.exists():
+        assert ver_file.read_text(encoding="utf-8").strip() == server.SERVER_VERSION
+    srv_json = repo_root / "server.json"
+    if srv_json.exists():
+        sj = json.loads(srv_json.read_text(encoding="utf-8"))
+        assert sj["version"] == server.SERVER_VERSION
+
+    # Wheel/site-packages state dir resolves to XDG_DATA_HOME instead of site-packages
+    fake_site = tmp_path / "venv" / "lib" / "python3.12" / "site-packages"
+    fake_site.mkdir(parents=True)
+    monkeypatch.setattr(ledger, "__file__", str(fake_site / "ledger.py"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
+    assert ledger.default_state_dir() == tmp_path / "xdg" / "autobot-api-brain"
+
+
+def test_v240_cross_os_shell_resolver(tmp_path: Path, monkeypatch):
+    import tools_local
+
+    missing_zsh = tmp_path / "no_bin_zsh"
+    monkeypatch.setattr(
+        tools_local.shutil,
+        "which",
+        lambda name: "/usr/bin/bash" if name == "bash" else None,
+    )
+    assert tools_local._resolve_shell_command("echo hi", zsh_path=missing_zsh) == [
+        "/usr/bin/bash",
+        "-lc",
+        "echo hi",
+    ]
+
+    monkeypatch.setattr(tools_local.shutil, "which", lambda name: None)
+    assert tools_local._resolve_shell_command("echo hi", zsh_path=missing_zsh) == [
+        "/bin/sh",
+        "-c",
+        "echo hi",
+    ]
+
+    monkeypatch.setattr(tools_local.os, "name", "nt")
+    monkeypatch.setenv("COMSPEC", r"C:\Windows\System32\cmd.exe")
+    assert tools_local._resolve_shell_command("echo hi", zsh_path=missing_zsh) == [
+        r"C:\Windows\System32\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "echo hi",
+    ]
+
+
+
 
 
 

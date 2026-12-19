@@ -50,6 +50,8 @@ import telemetry as _telemetry_mod
 import tools_local as _tools_local_mod
 from engine import (
     DEFAULT_CHECKPOINTS_DIR,
+    MAX_MAX_OUTPUT_TOKENS,
+    MIN_MAX_OUTPUT_TOKENS,
     _is_transient_api_error,
     _validate_task_id,
     extract_visible_text,
@@ -60,15 +62,16 @@ from engine import (
 from ledger import (
     SpendLedger,
     compute_turn_cost_usd,
+    default_state_dir,
     get_api_key,
     normalize_service_tier,
     resolve_model_profile,
 )
 from telemetry import compute_turn_stats
 
-SERVER_VERSION = "2.1.1"
-DEFAULT_JOBS_DIR = SERVER_DIR / "jobs"
-DEFAULT_MAINTENANCE_LOCK = SERVER_DIR / "maintenance.lock"
+SERVER_VERSION = "2.4.0"
+DEFAULT_JOBS_DIR = default_state_dir() / "jobs"
+DEFAULT_MAINTENANCE_LOCK = default_state_dir() / "maintenance.lock"
 MAINTENANCE_LOCK_MAX_AGE_SEC = 600.0
 PING_HTTP_TIMEOUT_MS = 60_000
 MAX_SYNC_RUN_WALL_SEC = 1800
@@ -208,6 +211,7 @@ class JobRecord:
     thought_chars: int = 0
     output_chars: int = 0
     last_chunk_at_utc: str = ""
+    last_error: str = ""
     cost_so_far_usd: float = 0.0
     tokens_so_far: dict[str, int] = field(
         default_factory=lambda: {
@@ -254,6 +258,8 @@ class JobRecord:
             "pid": self.pid,
             "recent_events": list(self.recent_events),
         }
+        if self.last_error:
+            snap["last_error"] = self.last_error
         return snap
 
 
@@ -271,6 +277,41 @@ class JobManager:
     def _resolve_checkpoints_dir(self) -> Path:
         env_dir = os.environ.get("API_BRAIN_CHECKPOINTS_DIR")
         return Path(env_dir).expanduser() if env_dir else self._checkpoints_dir
+
+    def _archive_prior_job_if_needed(self, job_id: str) -> Path | None:
+        """Atomically archive a finished/stopped prior `jobs/<job_id>.json` to `jobs/<job_id>.seg<N>.json` before resume overwrites it."""
+        try:
+            jdir = self._resolve_jobs_dir()
+            target = jdir / f"{job_id}.json"
+            if not target.exists() or not target.is_file():
+                return None
+            raw_bytes = target.read_bytes()
+            try:
+                data = json.loads(raw_bytes.decode("utf-8"))
+            except Exception:
+                data = {}
+            if isinstance(data, dict) and data.get("status") == "running":
+                rec_pid = int(data.get("pid") or 0)
+                if rec_pid <= 0 or _pid_is_alive(rec_pid):
+                    return None
+            seg_n = 1
+            while (jdir / f"{job_id}.seg{seg_n}.json").exists():
+                seg_n += 1
+            archive_path = jdir / f"{job_id}.seg{seg_n}.json"
+            tmp = jdir / f".{job_id}.seg{seg_n}.{uuid.uuid4().hex[:6]}.tmp"
+            tmp.write_bytes(raw_bytes)
+            try:
+                os.chmod(tmp, 0o600)
+            except OSError:
+                pass
+            os.replace(tmp, archive_path)
+            try:
+                os.chmod(archive_path, 0o600)
+            except OSError:
+                pass
+            return archive_path
+        except Exception:
+            return None
 
     def _persist_job(self, job_id: str, payload: dict[str, Any]) -> None:
         try:
@@ -346,6 +387,9 @@ class JobManager:
         task_budget_usd: float = 10.00,
         max_wall_sec: int | None = None,
         max_turns: int = 450,
+        max_output_tokens: int | None = None,
+        disable_tools: bool = False,
+        concise: bool = False,
         resume_task_id: str = "",
         conversation_id: str = "",
         runner: Any | None = None,
@@ -361,6 +405,23 @@ class JobManager:
             wall_val = float(max_wall_sec)
             if not math.isfinite(wall_val) or wall_val <= 0:
                 raise ValueError("max_wall_sec must be a finite number > 0.")
+        validated_max_out: int | None = None
+        if max_output_tokens is not None:
+            if isinstance(max_output_tokens, bool):
+                raise ValueError(
+                    f"max_output_tokens must be an integer between {MIN_MAX_OUTPUT_TOKENS} and {MAX_MAX_OUTPUT_TOKENS}."
+                )
+            try:
+                mot_int = int(max_output_tokens)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(
+                    f"max_output_tokens must be an integer between {MIN_MAX_OUTPUT_TOKENS} and {MAX_MAX_OUTPUT_TOKENS}."
+                ) from exc
+            if mot_int < MIN_MAX_OUTPUT_TOKENS or mot_int > MAX_MAX_OUTPUT_TOKENS:
+                raise ValueError(
+                    f"max_output_tokens must be an integer between {MIN_MAX_OUTPUT_TOKENS} and {MAX_MAX_OUTPUT_TOKENS}."
+                )
+            validated_max_out = mot_int
 
         resumed_tid = ""
         if resume_task_id and resume_task_id.strip():
@@ -378,6 +439,8 @@ class JobManager:
                     "task_id": job_id,
                     "progress": existing.progress_snapshot(),
                 }
+            if resumed_tid:
+                self._archive_prior_job_if_needed(job_id)
             rec = JobRecord(
                 job_id=job_id,
                 task_id=job_id,
@@ -422,19 +485,35 @@ class JobManager:
                     rec.cost_so_far_usd = float(ev["cost_so_far_usd"])
                 if isinstance(ev.get("tokens_so_far"), dict):
                     rec.tokens_so_far = dict(ev["tokens_so_far"])
+                ev_error = str(ev.get("error") or "").strip()[:240]
+                ev_reason = str(ev.get("reason") or "").strip()[:240]
+                if ev_error:
+                    rec.last_error = ev_error
+                elif ev_reason and rec.phase in ("upgrading_flex_to_standard", "retrying_api", "resume_replay_fallback"):
+                    rec.last_error = ev_reason
+                elif rec.phase == "api_responded":
+                    rec.last_error = ""
+                elif rec.phase == "tool_done" and not ev.get("is_error"):
+                    rec.last_error = ""
+                elif rec.phase == "finished" and not ev_error and str(ev.get("stop_reason") or "completed") == "completed":
+                    rec.last_error = ""
                 rec.updated_at_utc = str(ev.get("updated_at_utc") or datetime.now(timezone.utc).isoformat())
-                rec.recent_events.append(
-                    {
-                        "phase": rec.phase,
-                        "turn": rec.current_turn,
-                        "tool": str(ev.get("tool_name") or ""),
-                        "tier": rec.active_service_tier,
-                        "cost_usd": rec.cost_so_far_usd,
-                        "at": rec.updated_at_utc,
-                    }
-                )
+                ev_entry: dict[str, Any] = {
+                    "phase": rec.phase,
+                    "turn": rec.current_turn,
+                    "tool": str(ev.get("tool_name") or ""),
+                    "tier": rec.active_service_tier,
+                    "cost_usd": rec.cost_so_far_usd,
+                    "at": rec.updated_at_utc,
+                }
+                if ev_error:
+                    ev_entry["error"] = ev_error
+                if ev_reason:
+                    ev_entry["reason"] = ev_reason
+                rec.recent_events.append(ev_entry)
                 snap = rec.progress_snapshot()
-            self._persist_job(job_id, snap)
+                if not rec.done_event.is_set() and self._jobs.get(job_id) is rec:
+                    self._persist_job(job_id, snap)
 
         def _worker() -> None:
             try:
@@ -448,6 +527,9 @@ class JobManager:
                     task_budget_usd=budget_val,
                     max_wall_sec=max_wall_sec,
                     max_turns=max_turns,
+                    max_output_tokens=validated_max_out,
+                    disable_tools=bool(disable_tools),
+                    concise=bool(concise),
                     resume_task_id=resumed_tid,
                     conversation_id=conversation_id,
                     cancel_event=rec.cancel_event,
@@ -463,8 +545,9 @@ class JobManager:
                     rec.phase = "finished"
                     rec.updated_at_utc = datetime.now(timezone.utc).isoformat()
                     rec.result = res_with_id
+                    if self._jobs.get(job_id) is rec:
+                        self._persist_job(job_id, res_with_id)
                     rec.done_event.set()
-                self._persist_job(job_id, res_with_id)
             except Exception as exc:
                 err_payload = {
                     "status": "api_error",
@@ -478,8 +561,9 @@ class JobManager:
                     rec.phase = "finished"
                     rec.updated_at_utc = datetime.now(timezone.utc).isoformat()
                     rec.result = err_payload
+                    if self._jobs.get(job_id) is rec:
+                        self._persist_job(job_id, err_payload)
                     rec.done_event.set()
-                self._persist_job(job_id, err_payload)
 
         th = threading.Thread(target=_worker, name=f"api-brain-job-{job_id}", daemon=True)
         rec.thread = th
@@ -597,6 +681,9 @@ def api_brain_run(
     task_budget_usd: float = 10.00,
     max_wall_sec: int | None = None,
     max_turns: int = 450,
+    max_output_tokens: int | None = None,
+    disable_tools: bool = False,
+    concise: bool = False,
     resume_task_id: str = "",
     conversation_id: str = "",
 ) -> str:
@@ -606,8 +693,11 @@ def api_brain_run(
       `api_brain_poll` + `api_brain_cancel` instead so progress heartbeats stream live and cancellation works.
       Reserve `api_brain_run` strictly for trivial 1-turn non-tool queries or automated scripts.
     - Default Antigravity workflow stays Ultra end-to-end ($0); call Paid API ONLY when explicitly flagged.
-    - `mode`: `"full"` (local tasks), `"plan"` (read-only Chief Architect), or `"verify"` (read-only audit).
+    - `mode`: `"full"` (end-to-end execution including native Google Workspace CLIs `gslides`/`gdrive`/`gdocs`/`gsheets`/`gmail`/`gcalendar`, local MCP servers via `mcp_server_call`, Paid Gemini API `generate_image`, and pure-CUA delegation via `delegate_cua_to_ultra`), `"plan"` (explicit read-only Chief Architect), or `"verify"` (read-only audit).
     - `service_tier`: `"auto"`, `"flex"` (-50%), or `"standard"`. Blocking runs clamp `max_wall_sec` to 1800s.
+    - `max_output_tokens`: Optional per-turn output cap (`1..65536`; leave unset for full `65536` max-intelligence headroom since thinking + visible output share this ceiling; auto-recovers once to `65536` if a lower cap starves thinking into `MAX_TOKENS`).
+    - `disable_tools`: If `True`, omits all tool declarations so the model answers directly from the prompt and attachments in 1 turn.
+    - `concise`: If `True`, activates the Concise Output Contract (short declarative sentences, zero run-on padding, strict length adherence).
     - Always echo the returned `footer` line verbatim at the end of your reply to the user.
     """
     maint = _maintenance_block_response()
@@ -624,6 +714,9 @@ def api_brain_run(
         task_budget_usd=task_budget_usd,
         max_wall_sec=eff_wall,
         max_turns=max_turns,
+        max_output_tokens=max_output_tokens,
+        disable_tools=disable_tools,
+        concise=concise,
         resume_task_id=resume_task_id,
         conversation_id=conversation_id,
     )
@@ -641,13 +734,18 @@ def api_brain_start(
     task_budget_usd: float = 10.00,
     max_wall_sec: int | None = None,
     max_turns: int = 450,
+    max_output_tokens: int | None = None,
+    disable_tools: bool = False,
+    concise: bool = False,
     resume_task_id: str = "",
     conversation_id: str = "",
 ) -> str:
     """Start a non-blocking Raw Paid Gemini API task in the background and immediately return its `job_id` (DEFAULT for all flagged tasks).
 
-    Follow up with `api_brain_poll(job_id=..., wait_sec=25)` to stream live chunk/turn/tool/cost heartbeats and retrieve
-    the final payload, or call `api_brain_cancel(job_id=...)` to stop cleanly and save a resumable checkpoint at $0 extra API cost.
+    Supports `max_output_tokens` (`1..65536`; leave unset for full `65536` headroom), `disable_tools=True` (direct single-turn no-tool reasoning), and
+    `concise=True` (Concise Output Contract). Follow up with `api_brain_poll(job_id=..., wait_sec=25)` to stream
+    live chunk/turn/tool/cost heartbeats and retrieve the final payload, or call `api_brain_cancel(job_id=...)`
+    to stop cleanly and save a resumable checkpoint at $0 extra API cost.
     """
     maint = _maintenance_block_response()
     if maint is not None:
@@ -662,6 +760,9 @@ def api_brain_start(
         task_budget_usd=task_budget_usd,
         max_wall_sec=max_wall_sec,
         max_turns=max_turns,
+        max_output_tokens=max_output_tokens,
+        disable_tools=disable_tools,
+        concise=concise,
         resume_task_id=resume_task_id,
         conversation_id=conversation_id,
     )
@@ -793,7 +894,10 @@ def api_brain_ping(model: str = "neon_xhigh", service_tier: str = "auto", conver
     api_key = get_api_key()
     if not api_key:
         return json.dumps(
-            {"status": "missing_api_key", "error": "No Gemini API key stored in macOS Keychain."},
+            {
+                "status": "missing_api_key",
+                "error": "No Gemini API key configured. Set GEMINI_API_KEY (or store in macOS Keychain service 'antigravity-api-brain-gemini').",
+            },
             indent=2,
         )
 
@@ -811,7 +915,7 @@ def api_brain_ping(model: str = "neon_xhigh", service_tier: str = "auto", conver
                 thinking_config=types.ThinkingConfig(
                     thinking_level=types.ThinkingLevel.HIGH if profile["thinking_level"] == "high" else types.ThinkingLevel.XHIGH,
                 ),
-                max_output_tokens=2048,
+                max_output_tokens=4096,
             ),
         )
 
@@ -921,7 +1025,31 @@ def _install_shutdown_handlers() -> None:
             pass
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> int:
+    """CLI entrypoint for stdio MCP transport (plus --version / --status / --help)."""
+    args = sys.argv[1:] if argv is None else list(argv)
+    if "--help" in args or "-h" in args:
+        print(
+            f"autobot-api-brain-mcp {SERVER_VERSION}\n\n"
+            "Budget-capped Gemini 4 stdio MCP router (SQLite WAL daily cap, 80% Flex -50% throttle,\n"
+            "async start/poll/cancel jobs, Full-Stays-Full Workspace/MCP/Image tools, and resumable checkpoints).\n\n"
+            "Usage:\n"
+            "  autobot-api-brain-mcp            Run MCP server over stdio\n"
+            "  autobot-api-brain-mcp --status   Print local ledger & config status JSON ($0, offline)\n"
+            "  autobot-api-brain-mcp --version  Print server version\n\n"
+            "Environment:\n"
+            "  GEMINI_API_KEY / API_BRAIN_GEMINI_API_KEY  API key (macOS Keychain used if unset)\n"
+            "  API_BRAIN_DB_PATH                          Override spend_ledger.db path\n"
+            "  API_BRAIN_TZ                               IANA timezone for daily cap reset\n"
+        )
+        return 0
+    if "--version" in args or "-V" in args:
+        print(SERVER_VERSION)
+        return 0
+    if "--status" in args:
+        print(api_brain_status())
+        return 0
+
     try:
         SpendLedger().checkpoint_wal("TRUNCATE")
     except Exception:
@@ -932,3 +1060,8 @@ if __name__ == "__main__":
         pass
     _install_shutdown_handlers()
     mcp.run(transport="stdio")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

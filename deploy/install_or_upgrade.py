@@ -266,7 +266,7 @@ def do_prepare_and_cutover_code(args: argparse.Namespace) -> int:
     bin_live = home / ".local" / "bin"
 
     manifest = verify_manifest()
-    ver = manifest.get("version", "2.1.1")
+    ver = manifest.get("version", "2.4.0")
     print(f"[install] Verified release-manifest.json for autobot-gemini v{ver}.")
 
     include_orcaslicer = bool(

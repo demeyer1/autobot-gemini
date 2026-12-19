@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.demeyer1/api-brain-mcp",
+  "title": "API Brain MCP (Gemini 4 Budget-Capped Router)",
+  "description": "Budget-capped Gemini 4 MCP router: hard daily cap, Flex -50% throttle, async jobs & checkpoints.",
+  "version": "2.4.0",
+  "websiteUrl": "https://demeyer1.github.io/autobot-gemini/",
+  "repository": {
+    "url": "https://github.com/demeyer1/autobot-gemini",
+    "source": "github",
+    "subfolder": "mcp_servers/api-brain-mcp"
+  },
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/demeyer1/autobot-api-brain-mcp:2.4.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "GEMINI_API_KEY",
+          "description": "Google AI Studio Gemini API key (AQ. or AIza...). Optional on macOS when stored in Keychain.",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "API_BRAIN_TZ",
+          "description": "Optional IANA timezone for daily budget reset (e.g. America/Los_Angeles).",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

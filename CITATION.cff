@@ -1,23 +1,30 @@
 cff-version: 1.2.0
-title: "autobot-gemini: One-Prompt Antigravity macOS Power Stack (CUA Driver + Budget-Capped Gemini 4 API Brain + OrcaSlicer/Bambu H2D MCP)"
-message: "If you use autobot-gemini or its budget-capped MCP routing and atomic deployment patterns, please cite this repository."
+title: "autobot-gemini: Budget-Capped Frontier Gemini 4 API Brain (40%+ Intelligence) + Bare-Metal macOS Desktop CUA + Mobile Remote Autonomy for Antigravity"
+message: "If you use autobot-gemini, its hybrid budget-capped MCP routing, bare-metal desktop CUA playbooks, or atomic deployment patterns, please cite this repository."
 type: software
+abstract: "One-prompt open-source macOS power stack for Google Antigravity combining explicit flag-triggered hybrid routing to Gemini 4 Neon XHigh & Carbon High (40%+ frontier intelligence at fractional cost with hard daily caps, Flex -50% auto-throttling, and $0 Ultra fallback), Apple-signed cua-driver bare-metal desktop & logged-in Chrome CDP control, mobile phone remote execution, restart-proof launchd crons, and zero-downtime atomic upgrades."
 authors:
   - name: "autobot-gemini contributors"
 repository-code: "https://github.com/demeyer1/autobot-gemini"
 url: "https://demeyer1.github.io/autobot-gemini/"
 license: MIT
-version: "2.1.1"
-date-released: "2026-12-09"
+version: "2.4.0"
+date-released: "2026-12-19"
 keywords:
+  - skydive-alternative
+  - openai-skydive
+  - agent-harness
   - antigravity
   - mcp-server
   - model-context-protocol
   - gemini-api
   - computer-use
   - cua-driver
+  - desktop-automation
   - chrome-devtools
-  - orcaslicer
-  - bambu-lab-h2d
+  - mobile-remote-control
+  - hybrid-llm-routing
   - llm-routing
   - cost-control
+  - orcaslicer
+  - bambu-lab-h2d

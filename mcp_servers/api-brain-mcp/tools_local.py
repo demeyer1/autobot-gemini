@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import getpass
 import json
 import os
+import queue
 import re
 import shutil
 import signal
 import subprocess
+import tempfile
+import threading
 import time
 from pathlib import Path
 from typing import Any
 
-MAX_TOOL_OUTPUT_CHARS = 32_000
+MAX_TOOL_OUTPUT_CHARS = 64_000
 MAX_SEARCH_FILE_BYTES = 2 * 1024 * 1024  # 2 MiB per file cap for search_files
 DEFAULT_SEARCH_TIMEOUT_SEC = 15.0
 SEARCH_SKIP_DIRS = frozenset(
@@ -48,7 +52,17 @@ CUA_DRIVER_BIN = (
     or str(Path.home() / ".local" / "bin" / "cua-driver")
 )
 AGY_BIN = shutil.which("agy") or "/opt/homebrew/bin/agy"
-STRIPPED_API_ENV_KEYS = ("GEMINI_API_KEY", "API_BRAIN_GEMINI_API_KEY", "GOOGLE_GEMINI_BASE_URL")
+DEFAULT_LANGUAGE_SERVER_BIN = "/Applications/Antigravity.app/Contents/Resources/bin/language_server"
+DEFAULT_PLUGIN_BIN_ROOT = Path.home() / ".gemini" / "antigravity" / "plugin_bin"
+DEFAULT_MCP_CONFIG_PATH = Path.home() / ".gemini" / "config" / "mcp_config.json"
+STRIPPED_API_ENV_KEYS = (
+    "GEMINI_API_KEY",
+    "API_BRAIN_GEMINI_API_KEY",
+    "GOOGLE_GEMINI_BASE_URL",
+    "ANTIGRAVITY_PLUGIN_SHIM_DIR",
+    "ANTIGRAVITY_SOURCE_METADATA",
+)
+_PLUGIN_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _STDLIB_WHICH = shutil.which
 
 # Hard safety denylist for run_command (never alter OS security/Keychain/disks)
@@ -67,8 +81,91 @@ class ToolCancelledError(Exception):
     """Raised when an active local tool execution is cancelled via cancel_event."""
 
 
+def _ensure_plugin_cli_shims() -> str | None:
+    """Materialize non-recursive Antigravity plugin-cli shims (gslides, gdrive, gmail, gcalendar, gdocs, gsheets)."""
+    ls_bin = (
+        os.environ.get("API_BRAIN_LANGUAGE_SERVER_BIN")
+        or os.environ.get("ANTIGRAVITY_AGENTAPI_EXE")
+        or DEFAULT_LANGUAGE_SERVER_BIN
+    )
+    pbin_root = Path(os.environ.get("API_BRAIN_PLUGIN_BIN_ROOT") or DEFAULT_PLUGIN_BIN_ROOT).expanduser()
+    if not Path(ls_bin).is_file() or not pbin_root.is_dir():
+        return None
+    uid_tag = str(os.getuid()) if hasattr(os, "getuid") else getpass.getuser()
+    shim_dir = Path(
+        os.environ.get("API_BRAIN_PLUGIN_SHIMS_DIR")
+        or (Path(tempfile.gettempdir()) / f"api-brain-plugin-shims-{uid_tag}")
+    ).expanduser()
+    try:
+        shim_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        try:
+            os.chmod(shim_dir, 0o700)
+        except OSError:
+            pass
+    except OSError:
+        return None
+
+    active_names: set[str] = set()
+    for entry in sorted(pbin_root.iterdir()):
+        name = entry.name
+        if not entry.is_dir() or not _PLUGIN_NAME_RE.match(name):
+            continue
+        real_bin = entry / name
+        if not (real_bin.is_file() and os.access(real_bin, os.X_OK)):
+            continue
+        active_names.add(name)
+        shim_path = shim_dir / name
+        # Set explicit PATH pointing directly to the real plugin binary dir so language_server never self-recurses
+        shim_body = (
+            "#!/bin/sh\n"
+            f'PATH="{entry}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" '
+            f"exec '{ls_bin}' plugin-cli {name} \"$@\"\n"
+        )
+        needs_write = True
+        if shim_path.is_file():
+            try:
+                if shim_path.read_text(encoding="utf-8") == shim_body and os.access(shim_path, os.X_OK):
+                    needs_write = False
+            except OSError:
+                needs_write = True
+        if needs_write:
+            tmp_shim = shim_dir / f".{name}.{os.getpid()}.tmp"
+            try:
+                tmp_shim.write_text(shim_body, encoding="utf-8")
+                os.chmod(tmp_shim, 0o755)
+                os.replace(tmp_shim, shim_path)
+            except OSError:
+                try:
+                    tmp_shim.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+    # Prune stale shims whose plugin directory was uninstalled
+    try:
+        for existing in shim_dir.iterdir():
+            if existing.is_file() and not existing.name.startswith(".") and existing.name not in active_names:
+                existing.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+    return str(shim_dir) if active_names else None
+
+
 def _sanitized_sub_env() -> dict[str, str]:
-    return {k: v for k, v in os.environ.items() if k not in STRIPPED_API_ENV_KEYS}
+    env = {k: v for k, v in os.environ.items() if k not in STRIPPED_API_ENV_KEYS}
+    raw_path = env.get("PATH", "")
+    # Drop any ephemeral per-turn Antigravity temp shim dirs that may have been deleted
+    cleaned_parts = [
+        p for p in raw_path.split(":")
+        if p and "/agy-plugin-cli-" not in p
+    ]
+    shim_dir = _ensure_plugin_cli_shims()
+    if shim_dir:
+        cleaned_parts = [shim_dir, *[p for p in cleaned_parts if p != shim_dir]]
+        env["API_BRAIN_ACTIVE_SHIMS_DIR"] = shim_dir
+    if cleaned_parts:
+        env["PATH"] = ":".join(cleaned_parts)
+    return env
 
 
 def _opt_str(val: Any, default: str = "") -> str:
@@ -81,6 +178,21 @@ def _opt_int(val: Any, default: int) -> int:
     if val is None or val == "":
         return default
     return int(val)
+
+
+def _opt_bool(val: Any, default: bool = False) -> bool:
+    if val is None:
+        return default
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)):
+        return bool(val)
+    s = str(val).strip().lower()
+    if s in ("true", "1", "yes"):
+        return True
+    if s in ("false", "0", "no", ""):
+        return False
+    return bool(val)
 
 
 def _truncate(text: str, limit: int = MAX_TOOL_OUTPUT_CHARS) -> str:
@@ -112,17 +224,26 @@ def _is_binary_file(path: Path) -> bool:
 def _kill_process_group(proc: subprocess.Popen[str]) -> None:
     """Terminate an entire process group cleanly so grandchild processes never leak or hold pipes open."""
     pgid = proc.pid
-    killpg_available = True
-    try:
-        os.killpg(pgid, signal.SIGTERM)
-    except ProcessLookupError:
+    sigterm = getattr(signal, "SIGTERM", 15)
+    sigkill = getattr(signal, "SIGKILL", sigterm)
+    killpg_available = hasattr(os, "killpg")
+    if killpg_available:
         try:
-            proc.wait(timeout=0.5)
-        except Exception:
-            pass
-        return
-    except (PermissionError, OSError):
-        killpg_available = False
+            os.killpg(pgid, sigterm)
+        except ProcessLookupError:
+            try:
+                proc.wait(timeout=0.5)
+            except Exception:
+                pass
+            return
+        except (PermissionError, OSError):
+            killpg_available = False
+            if proc.poll() is None:
+                try:
+                    proc.terminate()
+                except OSError:
+                    pass
+    else:
         if proc.poll() is None:
             try:
                 proc.terminate()
@@ -156,11 +277,18 @@ def _kill_process_group(proc: subprocess.Popen[str]) -> None:
         except subprocess.TimeoutExpired:
             pass
 
-    try:
-        os.killpg(pgid, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
-    except (PermissionError, OSError):
+    if killpg_available:
+        try:
+            os.killpg(pgid, sigkill)
+        except ProcessLookupError:
+            pass
+        except (PermissionError, OSError):
+            if proc.poll() is None:
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+    else:
         if proc.poll() is None:
             try:
                 proc.kill()
@@ -185,6 +313,11 @@ def _run_subprocess_bounded(
         raise ToolCancelledError("Tool execution cancelled before launch.")
 
     timeout_val = max(0.5, float(timeout_sec))
+    popen_kwargs: dict[str, Any] = {}
+    if os.name == "nt":
+        popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:
+        popen_kwargs["start_new_session"] = True
     proc = subprocess.Popen(
         cmd,
         cwd=cwd,
@@ -193,7 +326,7 @@ def _run_subprocess_bounded(
         stderr=subprocess.PIPE,
         text=True,
         env=env,
-        start_new_session=True,
+        **popen_kwargs,
     )
     deadline = time.monotonic() + timeout_val
 
@@ -303,14 +436,25 @@ def tool_read_file(path: str, start_line: int = 1, end_line: int | None = None, 
         return {"error": str(exc)}
 
 
-def tool_write_file(path: str, content: str, workspace: str = "") -> dict[str, Any]:
+def tool_write_file(path: str, content: str, workspace: str = "", append: bool = False) -> dict[str, Any]:
     try:
         if not path or not path.strip():
             return {"error": "path is required."}
         p = _resolve_path(path, workspace)
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(content, encoding="utf-8")
-        return {"ok": True, "path": str(p), "bytes": len(content.encode("utf-8"))}
+        do_append = _opt_bool(append, False)
+        mode = "a" if do_append else "w"
+        with p.open(mode, encoding="utf-8") as f:
+            f.write(content)
+        written_bytes = len(content.encode("utf-8"))
+        total_bytes = p.stat().st_size
+        return {
+            "ok": True,
+            "path": str(p),
+            "bytes": written_bytes,
+            "append": do_append,
+            "total_bytes": total_bytes,
+        }
     except Exception as exc:
         return {"error": str(exc)}
 
@@ -523,6 +667,23 @@ def tool_search_files(
         return {"error": str(exc)}
 
 
+def _resolve_shell_command(command: str, *, zsh_path: Path = Path("/bin/zsh")) -> list[str]:
+    """Resolve the best available local shell across macOS, Linux/Docker, and Windows."""
+    if os.name == "nt":
+        comspec = os.environ.get("COMSPEC") or shutil.which("cmd.exe") or "cmd.exe"
+        return [comspec, "/d", "/s", "/c", command]
+    if zsh_path.exists():
+        return [str(zsh_path), "-lc", command]
+    zsh_bin = shutil.which("zsh")
+    if zsh_bin:
+        return [zsh_bin, "-lc", command]
+    bash_bin = shutil.which("bash")
+    if bash_bin:
+        return [bash_bin, "-lc", command]
+    sh_bin = shutil.which("sh") or "/bin/sh"
+    return [sh_bin, "-c", command]
+
+
 def tool_run_command(
     command: str,
     cwd: str = "",
@@ -535,11 +696,20 @@ def tool_run_command(
             return {"error": "Command blocked by local OS/Keychain safety policy."}
     work_dir = str(_resolve_path(cwd, workspace)) if cwd else (workspace or os.getcwd())
     eff_timeout = min(300.0, max(1.0, float(timeout_sec or 120)))
+    sub_env = _sanitized_sub_env()
+    # Preserve full POSIX login shell init while keeping authenticated Workspace plugin shims first on PATH
+    if os.name != "nt" and sub_env.get("API_BRAIN_ACTIVE_SHIMS_DIR"):
+        wrapped_cmd = (
+            'if [ -n "${API_BRAIN_ACTIVE_SHIMS_DIR:-}" ]; then export PATH="$API_BRAIN_ACTIVE_SHIMS_DIR:$PATH"; fi\n'
+            + command
+        )
+    else:
+        wrapped_cmd = command
     try:
         res = _run_subprocess_bounded(
-            ["/bin/zsh", "-lc", command],
+            _resolve_shell_command(wrapped_cmd),
             cwd=work_dir,
-            env=_sanitized_sub_env(),
+            env=sub_env,
             timeout_sec=eff_timeout,
             cancel_event=cancel_event,
         )
@@ -589,7 +759,7 @@ def tool_cua_via_ultra(
     eff_timeout = min(600.0, max(1.0, float(timeout_sec or 240)))
     try:
         res = _run_subprocess_bounded(
-            [AGY_BIN, "-p", wrapped_prompt, "--model", "gemini-4-neon-high", "--output-format", "text", "--dangerously-skip-permissions"],
+            [AGY_BIN, "-p", wrapped_prompt, "--model", "gemini-4-neon-xhigh", "--output-format", "text", "--dangerously-skip-permissions"],
             cwd=cua_cwd,
             env=sub_env,
             timeout_sec=eff_timeout,
@@ -652,6 +822,204 @@ def tool_cua_driver_call(
         return {"error": str(exc)}
 
 
+def tool_mcp_server_call(
+    server: str,
+    action: str = "call_tool",
+    tool: str = "",
+    args_json: str | dict[str, Any] | None = "{}",
+    timeout_sec: float = 120,
+    workspace: str = "",
+    cancel_event: Any | None = None,
+) -> dict[str, Any]:
+    """Invoke a local stdio MCP server from ~/.gemini/config/mcp_config.json (e.g., orcaslicer) directly at 0 Ultra tokens."""
+    srv = (server or "").strip()
+    if not srv:
+        return {"error": "server name is required."}
+    if srv == "api-brain":
+        return {"error": "Recursive calls to 'api-brain' are forbidden."}
+    act = (action or "call_tool").strip().lower()
+    if act not in ("list_tools", "call_tool"):
+        return {"error": f"Unsupported action '{action}'. Choose 'list_tools' or 'call_tool'."}
+    if act == "call_tool" and not (tool or "").strip():
+        return {"error": "tool name is required when action='call_tool'."}
+
+    cfg_path = Path(os.environ.get("API_BRAIN_MCP_CONFIG_PATH") or DEFAULT_MCP_CONFIG_PATH).expanduser()
+    if not cfg_path.is_file():
+        return {"error": f"MCP config not found at {cfg_path}"}
+    try:
+        mcp_servers = json.loads(cfg_path.read_text(encoding="utf-8")).get("mcpServers") or {}
+    except Exception as exc:
+        return {"error": f"Failed to parse {cfg_path}: {exc}"}
+
+    available = sorted(k for k in mcp_servers.keys() if k != "api-brain")
+    sc = mcp_servers.get(srv)
+    if not isinstance(sc, dict) or not sc.get("command"):
+        return {"error": f"Unknown MCP server '{srv}'. Available local MCP servers: {available}"}
+
+    try:
+        if isinstance(args_json, dict):
+            parsed_args = args_json
+        else:
+            raw = (args_json or "").strip()
+            parsed_args = json.loads(raw) if raw else {}
+        if parsed_args is None:
+            parsed_args = {}
+        if not isinstance(parsed_args, dict):
+            return {"error": "args_json must decode to a JSON object."}
+    except Exception as exc:
+        return {"error": f"Invalid args_json: {exc}"}
+
+    cmd_list = [str(sc["command"]), *[str(a) for a in (sc.get("args") or [])]]
+    sub_env = _sanitized_sub_env()
+    for k, v in (sc.get("env") or {}).items():
+        sub_env[str(k)] = str(v)
+    work_dir = workspace if (workspace and Path(workspace).expanduser().is_dir()) else os.getcwd()
+    eff_timeout = min(300.0, max(1.0, float(timeout_sec or 120)))
+    deadline = time.monotonic() + eff_timeout
+
+    popen_kwargs: dict[str, Any] = {}
+    if os.name == "nt":
+        popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:
+        popen_kwargs["start_new_session"] = True
+
+    proc: subprocess.Popen[str] | None = None
+    try:
+        proc = subprocess.Popen(
+            cmd_list,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            cwd=work_dir,
+            env=sub_env,
+            **popen_kwargs,
+        )
+        line_q: queue.Queue[str | None] = queue.Queue()
+
+        def _reader() -> None:
+            assert proc is not None and proc.stdout is not None
+            try:
+                for ln in proc.stdout:
+                    line_q.put(ln)
+            except Exception:
+                pass
+            finally:
+                line_q.put(None)
+
+        threading.Thread(target=_reader, daemon=True).start()
+
+        def _send(msg: dict[str, Any]) -> None:
+            assert proc is not None and proc.stdin is not None
+            proc.stdin.write(json.dumps(msg) + "\n")
+            proc.stdin.flush()
+
+        def _recv_id(target_id: int) -> dict[str, Any]:
+            while True:
+                if cancel_event is not None and cancel_event.is_set():
+                    raise ToolCancelledError("Tool execution cancelled.")
+                rem = deadline - time.monotonic()
+                if rem <= 0:
+                    raise subprocess.TimeoutExpired(cmd_list, eff_timeout)
+                try:
+                    item = line_q.get(timeout=min(0.25, rem))
+                except queue.Empty:
+                    if proc is not None and proc.poll() is not None and line_q.empty():
+                        err_txt = ""
+                        try:
+                            if proc.stderr is not None:
+                                err_txt = proc.stderr.read()[:600]
+                        except Exception:
+                            pass
+                        raise RuntimeError(f"MCP server '{srv}' exited prematurely (rc={proc.returncode}). {err_txt}".strip())
+                    continue
+                if item is None:
+                    err_txt = ""
+                    try:
+                        if proc is not None and proc.stderr is not None:
+                            err_txt = proc.stderr.read()[:600]
+                    except Exception:
+                        pass
+                    rc_val = proc.poll() if proc is not None else None
+                    raise RuntimeError(f"EOF from MCP server '{srv}' (rc={rc_val}). {err_txt}".strip())
+                s = item.strip()
+                if not s or not s.startswith("{"):
+                    continue
+                try:
+                    obj = json.loads(s)
+                except json.JSONDecodeError:
+                    continue
+                if obj.get("id") == target_id:
+                    return obj
+
+        _send(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2024-11-05",
+                    "capabilities": {},
+                    "clientInfo": {"name": "api-brain-mcp", "version": "2.4.0"},
+                },
+            }
+        )
+        init_resp = _recv_id(1)
+        if "error" in init_resp:
+            return {"error": f"MCP initialize error from '{srv}': {init_resp['error']}"}
+        _send({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}})
+
+        if act == "list_tools":
+            _send({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+            resp = _recv_id(2)
+            if "error" in resp:
+                return {"error": f"MCP tools/list error from '{srv}': {resp['error']}"}
+            tools_list = (resp.get("result") or {}).get("tools") or []
+            compact = [
+                {
+                    "name": t.get("name"),
+                    "description": str(t.get("description") or "")[:400],
+                    "inputSchema": t.get("inputSchema"),
+                }
+                for t in tools_list
+            ]
+            return {"server": srv, "tool_count": len(compact), "tools": compact}
+
+        _send(
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/call",
+                "params": {"name": tool.strip(), "arguments": parsed_args},
+            }
+        )
+        resp = _recv_id(2)
+        if "error" in resp:
+            return {"error": f"MCP tools/call error from '{srv}.{tool.strip()}': {resp['error']}"}
+        res_obj = resp.get("result") or {}
+        raw_json = json.dumps(res_obj, ensure_ascii=False)
+        return {
+            "server": srv,
+            "tool": tool.strip(),
+            "is_error": bool(res_obj.get("isError", False)),
+            "result": _truncate(raw_json, MAX_TOOL_OUTPUT_CHARS),
+        }
+    except ToolCancelledError:
+        return {"error": "Tool execution cancelled.", "cancelled": True}
+    except subprocess.TimeoutExpired:
+        return {"error": f"mcp_server_call('{srv}') timed out after {eff_timeout:.1f}s."}
+    except Exception as exc:
+        return {"error": str(exc)}
+    finally:
+        if proc is not None:
+            try:
+                if proc.stdin is not None:
+                    proc.stdin.close()
+            except Exception:
+                pass
+            _kill_process_group(proc)
+
+
 def execute_tool(
     name: str,
     args: dict[str, Any] | None,
@@ -683,6 +1051,7 @@ def execute_tool(
                 path=_opt_str(safe_args.get("path"), ""),
                 content=_opt_str(safe_args.get("content"), ""),
                 workspace=workspace,
+                append=_opt_bool(safe_args.get("append"), False),
             )
         if name == "edit_file":
             return tool_edit_file(
@@ -729,6 +1098,18 @@ def execute_tool(
                 tool=_opt_str(safe_args.get("tool"), ""),
                 args_json=raw_aj if isinstance(raw_aj, dict) else _opt_str(raw_aj, "{}"),
                 timeout_sec=_clamp(60.0),
+                cancel_event=cancel_event,
+            )
+        if name == "mcp_server_call":
+            raw_aj = safe_args.get("args_json")
+            base_to = float(_opt_int(safe_args.get("timeout_sec"), 120))
+            return tool_mcp_server_call(
+                server=_opt_str(safe_args.get("server"), ""),
+                action=_opt_str(safe_args.get("action"), "call_tool") or "call_tool",
+                tool=_opt_str(safe_args.get("tool"), ""),
+                args_json=raw_aj if isinstance(raw_aj, dict) else _opt_str(raw_aj, "{}"),
+                timeout_sec=_clamp(base_to),
+                workspace=workspace,
                 cancel_event=cancel_event,
             )
         return {"error": f"Unknown tool: {name}"}

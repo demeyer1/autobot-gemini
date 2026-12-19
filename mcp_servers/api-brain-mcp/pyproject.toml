@@ -4,20 +4,76 @@ build-backend = "hatchling.build"
 
 [project]
 name = "autobot-api-brain-mcp"
-version = "2.1.1"
-description = "Hard-capped Raw Gemini 4 API Brain MCP server with Flex -50% auto-throttling, Ultra $0 CUA delegation, async start/poll/cancel, and resumable checkpoints."
+version = "2.4.0"
+description = "Budget-capped Gemini 4 MCP router with Full-Stays-Full Workspace/MCP/Image tools, SQLite WAL daily cap, 80% Flex -50% auto-throttling, async start/poll/cancel jobs, and resumable checkpoints."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
+authors = [{ name = "autobot-gemini contributors" }]
+keywords = [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "gemini",
+    "google-genai",
+    "llm-routing",
+    "cost-control",
+    "ai-agents",
+    "computer-use",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
 dependencies = [
     "google-genai>=1.0.0",
     "mcp>=1.2.0",
     "httpx2>=2.0.0",
 ]
 
+[project.scripts]
+autobot-api-brain-mcp = "server:main"
+api-brain-mcp = "server:main"
+
+[project.urls]
+Homepage = "https://demeyer1.github.io/autobot-gemini/"
+Repository = "https://github.com/demeyer1/autobot-gemini"
+Issues = "https://github.com/demeyer1/autobot-gemini/issues"
+Documentation = "https://github.com/demeyer1/autobot-gemini/blob/main/mcp_servers/api-brain-mcp/README.md"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0.0",
+]
+
+[tool.hatch.build.targets.wheel]
+only-include = [
+    "server.py",
+    "engine.py",
+    "ledger.py",
+    "tools_local.py",
+    "telemetry.py",
+    "stop_telemetry_hook.py",
+]
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "server.py",
+    "engine.py",
+    "ledger.py",
+    "tools_local.py",
+    "telemetry.py",
+    "stop_telemetry_hook.py",
+    "pyproject.toml",
+    "README.md",
+    "requirements.lock",
 ]
 
 [tool.pytest.ini_options]

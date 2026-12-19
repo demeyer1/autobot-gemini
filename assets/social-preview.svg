@@ -1,38 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#090d16"/>
-      <stop offset="55%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#111d38"/>
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="55%" stop-color="#0C1324"/>
+      <stop offset="100%" stop-color="#09101E"/>
     </linearGradient>
     <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#3b82f6"/>
-      <stop offset="100%" stop-color="#10b981"/>
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#10B981"/>
     </linearGradient>
   </defs>
   <rect width="1280" height="640" fill="url(#bg)"/>
-  <rect x="64" y="56" width="230" height="38" rx="19" fill="#172554" stroke="#3b82f6" stroke-width="1.5"/>
-  <text x="179" y="81" fill="#93c5fd" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="middle">v2.1.1  •  MIT  •  macOS</text>
-  <text x="64" y="176" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="70" font-weight="800" letter-spacing="-1.5">autobot-gemini</text>
-  <rect x="64" y="198" width="240" height="5" rx="2.5" fill="url(#accent)"/>
-  <text x="64" y="258" fill="#cbd5e1" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="30" font-weight="500">One-Prompt Antigravity Power Stack for macOS</text>
-  <g font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="21">
-    <rect x="64" y="310" width="365" height="122" rx="14" fill="#121c30" stroke="#243554" stroke-width="1.5"/>
-    <text x="90" y="352" fill="#60a5fa" font-weight="700">Budget-Capped API Brain</text>
-    <text x="90" y="384" fill="#94a3b8" font-size="18">Gemini 4 Neon &amp; Carbon MCP</text>
-    <text x="90" y="410" fill="#94a3b8" font-size="18">Flex -50% + Anti-Stall Streaming</text>
+  <rect x="64" y="54" width="290" height="38" rx="19" fill="#0E223A" stroke="#38BDF8" stroke-width="1.5"/>
+  <text x="209" y="79" fill="#7DD3FC" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" text-anchor="middle">v2.4.0  •  MIT  •  MCP + macOS CUA</text>
+  <text x="64" y="168" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" letter-spacing="-1.5">autobot-gemini</text>
+  <rect x="64" y="190" width="240" height="5" rx="2.5" fill="url(#accent)"/>
+  <text x="64" y="252" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="31" font-weight="700">40%+ Frontier Intelligence. Full Desktop CUA. Remote From Your Phone.</text>
+  <g font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="20">
+    <rect x="64" y="304" width="365" height="126" rx="14" fill="#12172B" stroke="#7C3AED" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="90" y="346" fill="#DDD6FE" font-weight="700">40%+ Frontier Brain</text>
+    <text x="90" y="378" fill="#CBD5E1" font-size="17">Gemini 4 Neon XHigh &amp; Carbon High</text>
+    <text x="90" y="405" fill="#94A3B8" font-size="17">Hard Cap + Flex -50% + $0 Fallback</text>
 
-    <rect x="456" y="310" width="365" height="122" rx="14" fill="#121c30" stroke="#243554" stroke-width="1.5"/>
-    <text x="482" y="352" fill="#34d399" font-weight="700">Signed CUA + Chrome CDP</text>
-    <text x="482" y="384" fill="#94a3b8" font-size="18">Official trycua/cua Bootstrap</text>
-    <text x="482" y="410" fill="#94a3b8" font-size="18">AX Tokens + Atomic Upgrades</text>
+    <rect x="456" y="304" width="365" height="126" rx="14" fill="#0D1F22" stroke="#10B981" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="482" y="346" fill="#A7F3D0" font-weight="700">Bare-Metal Desktop CUA</text>
+    <text x="482" y="378" fill="#CBD5E1" font-size="17">Signed cua-driver + Real Chrome CDP</text>
+    <text x="482" y="405" fill="#94A3B8" font-size="17">Native macOS AX + Messages Triage</text>
 
-    <rect x="848" y="310" width="368" height="122" rx="14" fill="#121c30" stroke="#243554" stroke-width="1.5"/>
-    <text x="874" y="352" fill="#a78bfa" font-weight="700">OrcaSlicer + Crons + QA</text>
-    <text x="874" y="384" fill="#94a3b8" font-size="18">Bambu H2D Ejection &amp; DfAM</text>
-    <text x="874" y="410" fill="#94a3b8" font-size="18">Launchd Crons + Visual QA Gate</text>
+    <rect x="848" y="304" width="368" height="126" rx="14" fill="#0E1C2F" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="874" y="346" fill="#7DD3FC" font-weight="700">Mobile Remote Autonomy</text>
+    <text x="874" y="378" fill="#CBD5E1" font-size="17">Control Your Mac From Your Phone</text>
+    <text x="874" y="405" fill="#94A3B8" font-size="17">Launchd Crons + Strict Visual QA</text>
   </g>
-  <rect x="64" y="476" width="1152" height="96" rx="14" fill="#070b13" stroke="#1e293b" stroke-width="1.5"/>
-  <text x="96" y="516" fill="#10b981" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700">$ Paste 1 prompt into Antigravity → Interactive Welcome + Keychain Setup + Ready in 60s</text>
-  <text x="96" y="550" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="19">github.com/demeyer1/autobot-gemini   •   Fail-Closed Privacy Gate   •   Zero-Downtime Rollback</text>
+  <rect x="64" y="476" width="1152" height="96" rx="14" fill="#060911" stroke="#1E293B" stroke-width="1.5"/>
+  <text x="96" y="516" fill="#10B981" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="19" font-weight="700">$ Paste 1 prompt into Antigravity → Keychain Setup + Hard Budget Cap + Desktop CUA in 60s</text>
+  <text x="96" y="550" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18">github.com/demeyer1/autobot-gemini   •   Fail-Closed Privacy Gate   •   Zero-Downtime Rollback</text>
 </svg>

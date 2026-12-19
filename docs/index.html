@@ -3,17 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>autobot-gemini | A Skydive alternative for Gemini on Mac</title>
-  <meta name="description" content="Use Gemini in Antigravity to operate Mac apps and Chrome with cua-driver. Try reproducing a visual bug and check the result yourself." />
+  <title>autobot-gemini — Budget-Capped Gemini 4 MCP Router &amp; macOS Desktop CUA (Skydive Alternative)</title>
+  <meta name="description" content="Hard-capped Gemini 4 Neon XHigh &amp; Carbon High MCP router (macOS/Linux/Windows, 80% Flex -50% auto-throttle, async checkpoints) plus Apple-notarized Cua cua-driver bare-metal macOS desktop &amp; logged-in Chrome CDP control." />
   <link rel="canonical" href="https://demeyer1.github.io/autobot-gemini/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="autobot-gemini | A Skydive alternative for Gemini on Mac" />
-  <meta property="og:description" content="Use Gemini in Antigravity to operate Mac apps and Chrome with cua-driver. Try reproducing a visual bug and check the result yourself." />
+  <meta property="og:title" content="autobot-gemini — Budget-Capped Gemini 4 MCP &amp; macOS Desktop CUA (Skydive Alternative)" />
+  <meta property="og:description" content="Budget-capped Gemini 4 Neon XHigh / Carbon High routing (Full-Stays-Full API execution + optional Plan/Verify split, Flex -50%) + Apple-signed cua-driver bare-metal macOS control from your phone. One-prompt install." />
   <meta property="og:url" content="https://demeyer1.github.io/autobot-gemini/" />
-  <meta property="og:image" content="https://raw.githubusercontent.com/demeyer1/autobot-gemini/main/assets/social-preview.png" />
+  <meta property="og:image" content="https://demeyer1.github.io/autobot-gemini/assets/social-preview.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="autobot-gemini | A Skydive alternative for Gemini on Mac" />
-  <meta name="twitter:description" content="Use Gemini in Antigravity to operate Mac apps and Chrome with cua-driver. Try reproducing a visual bug and check the result yourself." />
+  <meta name="twitter:title" content="autobot-gemini — 40%+ Frontier Intelligence &amp; Full macOS Desktop CUA From Your Phone" />
+  <meta name="twitter:description" content="Hybrid Gemini 4 API Brain (hard-capped + Flex -50%) + Apple-signed cua-driver logged-in Chrome CDP &amp; macOS AX control for Antigravity." />
+  <meta name="twitter:image" content="https://demeyer1.github.io/autobot-gemini/assets/social-preview.png" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -22,12 +25,13 @@
         "@type": "SoftwareApplication",
         "name": "autobot-gemini",
         "applicationCategory": "DeveloperApplication",
-        "operatingSystem": "macOS 13+",
-        "softwareVersion": "2.1.1",
+        "operatingSystem": "macOS 13+, Linux (MCP server), Windows (MCP server)",
+        "softwareVersion": "2.4.0",
         "license": "https://opensource.org/licenses/MIT",
         "codeRepository": "https://github.com/demeyer1/autobot-gemini",
         "url": "https://demeyer1.github.io/autobot-gemini/",
-        "description": "autobot-gemini is an independent, open-source harness for Gemini in Antigravity on macOS. It uses Cua's cua-driver to give Gemini control of Mac apps and Chrome. It offers an alternative to OpenAI Skydive for desktop tasks. Skydive has its own real-time voice interface.",
+        "image": "https://demeyer1.github.io/autobot-gemini/assets/social-preview.png",
+        "description": "Open-source one-prompt macOS power stack for Google Antigravity combining budget-capped Gemini 4 Neon XHigh & Carbon High hybrid routing (40%+ frontier intelligence at fractional cost), Apple-signed cua-driver bare-metal desktop & logged-in Chrome CDP control, mobile phone remote execution, restart-proof launchd crons, and atomic zero-downtime upgrades.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -38,9 +42,9 @@
         "@type": "HowTo",
         "name": "How to install autobot-gemini in Antigravity with one prompt",
         "step": [
-          { "@type": "HowToStep", "name": "Copy the single-prompt installer", "text": "Copy the one-prompt installer block from the autobot-gemini README or landing page." },
-          { "@type": "HowToStep", "name": "Paste into Antigravity on macOS", "text": "Antigravity clones the tagged release, verifies SHA-256 manifest hashes, bootstraps signed cua-driver and isolated Python venvs, runs offline pytest, and atomically merges configs." },
-          { "@type": "HowToStep", "name": "Complete the 60-second welcome wizard", "text": "The antigravity-welcome skill captures your Gemini API key via a native macOS hidden-input dialog into Keychain and configures your daily spend cap and Flex -50% threshold." }
+          { "@type": "HowToStep", "name": "Copy the single-prompt installer", "text": "Copy the one-prompt installer block from the autobot-gemini landing page or GitHub README." },
+          { "@type": "HowToStep", "name": "Paste into Antigravity on macOS or Antigravity Mobile", "text": "Antigravity clones the latest tagged release, verifies release-manifest.json SHA-256 hashes, bootstraps Apple-signed cua-driver and isolated Python venvs, runs offline pytest, and atomically merges configs without overwriting existing MCP servers or rules." },
+          { "@type": "HowToStep", "name": "Complete the 60-second welcome wizard", "text": "The antigravity-welcome skill captures your Gemini API key via a native macOS hidden-input dialog into Keychain (zero chat exposure) and configures your daily spend cap and Flex -50% threshold." }
         ]
       },
       {
@@ -48,18 +52,26 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "How does autobot-gemini cap Gemini API spend in Antigravity?",
+            "name": "How does autobot-gemini unlock 40% or more intelligence without runaway API bills?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Keep uncapped BYOK off and route flagged prompts through api-brain MCP. A local SQLite WAL ledger enforces your daily hard cap (default $10/day), automatically shifts to half-price Flex (-50%) at 80%, and falls back cleanly to $0 Ultra at 100%."
+              "text": "Unflagged turns stay on $0 Ultra. Explicitly flagged complex prompts (neon: or carbon:) engage raw Gemini 4 Neon XHigh or Carbon High in Full-Stays-Full mode by default (natively executing coding, Google Workspace CLIs, local MCP servers, and image generation while delegating only pure GUI CUA to $0 Ultra), or in explicit Plan -> $0 Ultra -> Verify mode when you write plan:. A local SQLite WAL ledger enforces a $10/day default hard cap, auto-shifts to half-price Flex (-50%) at 80%, and cleanly falls back to $0 Ultra at 100%."
             }
           },
           {
             "@type": "Question",
-            "name": "How does api-brain v2.1.1 prevent MCP stalls?",
+            "name": "How does remote control from my mobile phone work?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "api-brain v2.1.1 uses async client.aio streaming with per-chunk idle watchdogs, sub-second cancellation unblock, live heartbeat polling, automatic Flex-to-Standard upgrades on stall or thinking drop, and guaranteed cheap wrap-up turns."
+              "text": "Prompts sent by voice or chat from Antigravity Mobile execute directly on your logged-in MacBook Pro via Apple-signed cua-driver (real Chrome CDP, native macOS Accessibility apps, Messages.app triage), capped Gemini 4 API reasoning, and restart-proof launchd crons, returning verified outputs and a 1-line Usage spend receipt."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does api-brain prevent MCP server stalls and mid-session crashes?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "api-brain uses async client.aio streaming with per-chunk idle watchdogs (120s Flex / 300s Standard), sub-second cancellation unblock, live heartbeat polling, automatic Flex-to-Standard upgrades on stall or thinking drop, HTTP 402 fail-fast, 95% cache-preserving wrap-ups, and resumable checkpoints."
             }
           },
           {
@@ -76,97 +88,779 @@
   }
   </script>
   <style>
-    :root { --bg: #0b0f17; --card: #121826; --border: #23304a; --text: #eef2ff; --muted: #9aa7c2; --accent: #3b82f6; --green: #10b981; }
+    :root {
+      --bg: #070B14;
+      --bg-2: #0C1324;
+      --surface: #0F172A;
+      --surface-2: #131D34;
+      --border: rgba(148, 163, 184, 0.20);
+      --border-strong: rgba(148, 163, 184, 0.34);
+      --text: #F8FAFC;
+      --text-2: #CBD5E1;
+      --muted: #94A3B8;
+      --cyan: #38BDF8;
+      --violet: #A78BFA;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+      --radius: 16px;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 48px 20px 80px; }
-    .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(59,130,246,0.16); color: #93c5fd; font-size: 13px; font-weight: 600; border: 1px solid rgba(59,130,246,0.35); }
-    h1 { font-size: clamp(2rem, 4.5vw, 3.1rem); line-height: 1.12; margin: 16px 0 14px; letter-spacing: -0.02em; }
-    .sub { color: var(--muted); font-size: 1.12rem; max-width: 720px; margin: 0 0 28px; }
-    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 36px; }
-    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font-weight: 600; text-decoration: none; cursor: pointer; border: 1px solid var(--border); font-size: 15px; }
-    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .btn-secondary { background: var(--card); color: var(--text); }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 24px; }
-    pre { margin: 14px 0 0; padding: 16px; background: #070a11; border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; white-space: pre-wrap; font-size: 13.5px; color: #dbeafe; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 24px 0; }
-    .card h3 { margin-top: 0; font-size: 1.05rem; }
-    .card p { margin-bottom: 0; color: var(--muted); font-size: 0.95rem; }
-    footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-    footer a { color: #93c5fd; text-decoration: none; }
-    .ok { color: var(--green); font-weight: 600; margin-left: 10px; font-size: 14px; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+      background:
+        radial-gradient(900px 480px at 14% 0%, rgba(56, 189, 248, 0.12), transparent 65%),
+        radial-gradient(880px 520px at 86% 4%, rgba(167, 139, 250, 0.13), transparent 65%),
+        radial-gradient(760px 440px at 50% 42%, rgba(16, 185, 129, 0.06), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    code, pre, .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    a { color: #7DD3FC; }
+    img { max-width: 100%; height: auto; display: block; }
+
+    /* NAV */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(7, 11, 20, 0.84);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .nav-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan), var(--violet), var(--emerald));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-2);
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: color 0.15s ease;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      background: rgba(167, 139, 250, 0.16);
+      border: 1px solid rgba(167, 139, 250, 0.42);
+      color: #EDE9FE !important;
+      font-weight: 700 !important;
+      font-size: 0.88rem !important;
+      white-space: nowrap;
+    }
+
+    /* LAYOUT */
+    .wrap {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    section { padding: 54px 0; }
+
+    /* HERO */
+    .hero {
+      padding: 58px 0 36px;
+      text-align: center;
+    }
+    .hero-badges {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.12);
+      color: #7DD3FC;
+    }
+    .pill-v { border-color: rgba(167, 139, 250, 0.38); background: rgba(167, 139, 250, 0.14); color: #DDD6FE; }
+    .pill-e { border-color: rgba(16, 185, 129, 0.38); background: rgba(16, 185, 129, 0.12); color: #A7F3D0; }
+
+    h1 {
+      font-size: clamp(2.15rem, 5vw, 3.65rem);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      font-weight: 850;
+      margin: 0 auto 18px;
+      max-width: 960px;
+    }
+    .grad-v {
+      background: linear-gradient(95deg, #E9D5FF 0%, #A78BFA 45%, #38BDF8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-sub {
+      color: var(--text-2);
+      font-size: clamp(1.02rem, 1.9vw, 1.22rem);
+      max-width: 780px;
+      margin: 0 auto 28px;
+      line-height: 1.55;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 11px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      font-size: 0.96rem;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #6D28D9 0%, #2563EB 100%);
+      color: #fff;
+      border-color: rgba(167, 139, 250, 0.55);
+      box-shadow: 0 10px 28px rgba(79, 70, 229, 0.34);
+    }
+    .btn-secondary {
+      background: rgba(15, 23, 42, 0.92);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover { border-color: var(--cyan); }
+
+    /* PROOF STRIP */
+    .proof-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      max-width: 960px;
+      margin: 0 auto 40px;
+      text-align: left;
+    }
+    .proof {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .proof-num {
+      font-size: 1.45rem;
+      font-weight: 850;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+    .proof-v .proof-num { color: #DDD6FE; }
+    .proof-e .proof-num { color: #6EE7B7; }
+    .proof-c .proof-num { color: #7DD3FC; }
+    .proof p { margin: 0; font-size: 0.88rem; color: var(--muted); line-height: 1.45; }
+
+    /* DIAGRAM FRAME */
+    .diagram-frame {
+      background: rgba(11, 17, 32, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.50);
+    }
+    .diagram-frame img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .diagram-cap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 0 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .diagram-cap code {
+      padding: 0 4px;
+      border-radius: 5px;
+    }
+
+    /* SECTION HEADERS */
+    .sec-head {
+      max-width: 780px;
+      margin-bottom: 28px;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+    .eyebrow-v { color: var(--violet); }
+    .eyebrow-e { color: var(--emerald); }
+    .eyebrow-a { color: var(--amber); }
+    h2 {
+      font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin: 0 0 12px;
+      font-weight: 820;
+    }
+    .sec-lead {
+      margin: 0;
+      color: var(--text-2);
+      font-size: 1.03rem;
+      line-height: 1.58;
+      text-wrap: pretty;
+    }
+
+    /* CARDS & GRIDS */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+    .card, .wf-card, .proof, .install-card, .install-top > div { min-width: 0; }
+    .card {
+      background: linear-gradient(165deg, rgba(17, 25, 44, 0.94), rgba(11, 17, 32, 0.96));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+    .card-v { border-color: rgba(167, 139, 250, 0.36); }
+    .card-e { border-color: rgba(16, 185, 129, 0.36); }
+    .card-c { border-color: rgba(56, 189, 248, 0.36); }
+    .card-a { border-color: rgba(245, 158, 11, 0.36); }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1.12rem;
+      letter-spacing: -0.015em;
+      font-weight: 780;
+      text-wrap: pretty;
+    }
+    .card p { margin: 0; color: var(--text-2); font-size: 0.93rem; line-height: 1.55; text-wrap: pretty; }
+    .card code, .proof code, .safe-chip code, .sec-lead code, .diagram-cap code, .wf-flow code {
+      background: rgba(7, 11, 20, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.84em;
+      color: #E2E8F0;
+      white-space: nowrap;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 750;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 11px;
+    }
+    .t-v { background: rgba(167, 139, 250, 0.16); color: #DDD6FE; border: 1px solid rgba(167, 139, 250, 0.38); }
+    .t-e { background: rgba(16, 185, 129, 0.15); color: #A7F3D0; border: 1px solid rgba(16, 185, 129, 0.38); }
+    .t-c { background: rgba(56, 189, 248, 0.15); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.38); }
+    .t-a { background: rgba(245, 158, 11, 0.14); color: #FDE68A; border: 1px solid rgba(245, 158, 11, 0.36); }
+
+    /* WORKFLOW CARDS */
+    .wf-card {
+      background: rgba(12, 19, 36, 0.94);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .wf-prompt {
+      background: #060911;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 0.85rem;
+      color: #E0F2FE;
+      line-height: 1.45;
+      text-wrap: pretty;
+    }
+    .wf-flag { color: #C4B5FD; font-weight: 800; }
+    .wf-flow { font-size: 0.9rem; color: var(--text-2); line-height: 1.5; text-wrap: pretty; }
+    .wf-receipt {
+      margin-top: auto;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.30);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 0.77rem;
+      color: #A7F3D0;
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+
+    /* INSTALL BOX */
+    .install-card {
+      background: linear-gradient(155deg, rgba(19, 28, 52, 0.96), rgba(10, 16, 30, 0.98));
+      border: 1px solid rgba(167, 139, 250, 0.42);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.42);
+    }
+    .install-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    pre#installPrompt,
+    .install-card pre {
+      margin: 0;
+      padding: 18px;
+      background: #060911;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      overflow-x: auto;
+      max-width: 100%;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #DBEAFE;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .ok { color: #34D399; font-weight: 700; margin-left: 10px; font-size: 0.9rem; }
+    .safe-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      font-size: 0.84rem;
+      color: var(--text-2);
+    }
+    .safe-chip {
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(7, 11, 20, 0.78);
+      border: 1px solid var(--border);
+    }
+
+    /* FAQ */
+    .faq-list { display: flex; flex-direction: column; gap: 12px; }
+    details.faq {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 16px 20px;
+    }
+    details.faq[open] { border-color: rgba(56, 189, 248, 0.42); }
+    details.faq summary {
+      cursor: pointer;
+      font-weight: 750;
+      font-size: 1.02rem;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    details.faq summary::-webkit-details-marker { display: none; }
+    details.faq summary::after { content: "+"; font-size: 1.3rem; color: var(--cyan); font-weight: 600; flex-shrink: 0; }
+    details.faq[open] summary::after { content: "\2212"; }
+    details.faq p { margin: 12px 0 0; color: var(--text-2); font-size: 0.94rem; line-height: 1.6; }
+
+    /* FOOTER */
+    footer {
+      margin-top: 30px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      padding: 28px 0 46px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .foot-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 16px; }
+    .foot-links a { text-decoration: none; color: #93C5FD; font-weight: 600; }
+    .foot-links a:hover { color: #fff; }
+
+    /* RESPONSIVE */
+    @media (max-width: 960px) {
+      .grid-3, .grid-4, .proof-strip { grid-template-columns: 1fr 1fr; }
+      .nav-links a.hide-md { display: none; }
+    }
+    @media (max-width: 640px) {
+      section { padding: 38px 0; }
+      .hero { padding: 36px 0 24px; }
+      h1 { font-size: 1.58rem; line-height: 1.16; }
+      .grid-2, .grid-3, .grid-4, .proof-strip { grid-template-columns: 1fr; }
+      .nav-links a.hide-sm { display: none; }
+      .nav-inner { padding: 12px 16px; }
+      .wrap { padding: 0 16px; }
+      .btn { width: 100%; }
+      .cta-row { flex-direction: column; }
+      .install-card { padding: 18px; }
+      pre#installPrompt, .install-card pre { padding: 14px; font-size: 0.74rem; word-break: normal; overflow-wrap: anywhere; }
+      .diagram-frame { padding: 8px; border-radius: 14px; }
+      .diagram-cap { flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+      .pill { white-space: normal; text-align: center; max-width: 100%; }
+      .hero h1 { font-size: clamp(1.8rem, 8.2vw, 2.5rem); }
+      .card code, .proof code, .safe-chip code, .sec-lead code, .diagram-cap code, .wf-flow code, .faq code { white-space: normal; overflow-wrap: anywhere; }
+      .install-card h2 code { overflow-wrap: anywhere; word-break: break-word; }
+      .wf-receipt { white-space: normal; overflow-wrap: anywhere; }
+    }
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <span class="badge">v2.1.1 &bull; MIT Open Source &bull; macOS Antigravity</span>
-    <h1>Can Gemini show me where my app breaks?</h1>
-    <p class="sub">The menu works on your monitor. On a smaller screen the last item disappears. Ask Gemini to reproduce it and leave the window right where it breaks.</p>
-    <p class="sub">I built autobot-gemini to give Gemini desktop control on Mac using Antigravity and Cua's cua-driver. If that's what you want from Skydive, you can do it with Gemini.</p>
 
-    <div class="cta-row">
-      <a class="btn btn-primary" href="#install">Get the Mac setup prompt &rarr;</a>
-      <a class="btn btn-secondary" href="https://github.com/demeyer1/autobot-gemini/releases/latest">Latest Release (v2.1.1)</a>
-      <a class="btn btn-secondary" href="https://raw.githubusercontent.com/demeyer1/autobot-gemini/main/llms.txt">llms.txt</a>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top"><span class="brand-dot"></span>autobot-gemini</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a class="hide-sm" href="./opensky-vs-autobot-gemini.html">vs. Opensky</a>
+        <a class="hide-sm" href="./gemini-budget-cap-mcp.html">MCP Guide</a>
+        <a class="hide-md" href="#architecture">Architecture</a>
+        <a class="hide-md" href="#economics">Economics</a>
+        <a href="#install">Install</a>
+        <a class="nav-cta" href="https://github.com/demeyer1/autobot-gemini">Star on GitHub &rarr;</a>
+      </nav>
     </div>
+  </header>
 
-    <section class="card" id="install">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-        <h2 style="margin:0;font-size:1.25rem;">⚡ Single-Prompt Install (or Upgrade)</h2>
-        <div>
-          <button class="btn btn-primary" id="copyBtn" type="button" style="padding:8px 14px;font-size:14px;">Copy Install Prompt</button>
-          <span class="ok" id="copyMsg" aria-live="polite"></span>
+  <main id="top" class="wrap">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-badges">
+        <span class="pill">v2.4.0 &bull; MIT Open Source</span>
+        <span class="pill pill-v">Gemini Skydive Alternative</span>
+        <span class="pill pill-e">MCP: macOS / Linux / Win &bull; CUA: macOS 13+</span>
+      </div>
+
+      <h1>
+        <span class="grad-v">40%+ Frontier Intelligence.</span><br />
+        Full Desktop CUA.<br />
+        Controlled From Your Phone.
+      </h1>
+
+      <p class="hero-sub">
+        Turn Google Antigravity on macOS into a budget-capped, remote-controlled autonomous workstation. Combine surgical <strong>Gemini 4 Neon XHigh &amp; Carbon High</strong> reasoning with Apple-signed <strong>bare-metal desktop &amp; logged-in Chrome CUA</strong> — installed in one prompt.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#install">&#x26A1; Quick Start (uvx / Prompt)</a>
+        <a class="btn btn-secondary" href="./opensky-vs-autobot-gemini.html">vs. Skydive &amp; Opensky</a>
+        <a class="btn btn-secondary" href="https://github.com/demeyer1/autobot-gemini/releases/latest">Release v2.4.0</a>
+      </div>
+
+      <div class="proof-strip">
+        <div class="proof proof-v">
+          <div class="proof-num">Full-Fidelity Brain</div>
+          <p><code>neon:</code> &amp; <code>carbon:</code> stay <strong>Full</strong> end-to-end (or explicit <code>plan:</code> split) under hard daily caps.</p>
+        </div>
+        <div class="proof proof-e">
+          <div class="proof-num">Real Logged-In Mac</div>
+          <p>Apple-signed <code>cua-driver</code> drives your actual Chrome profile via CDP and native macOS apps via AX.</p>
+        </div>
+        <div class="proof proof-c">
+          <div class="proof-num">Phone Command Center</div>
+          <p>Trigger builds, Chrome workflows, <code>Messages.app</code> triage &amp; <code>launchd</code> crons remotely from anywhere.</p>
         </div>
       </div>
-      <pre id="installPrompt">Install or upgrade autobot-gemini (cua-driver + api-brain v2.1.1 MCP + optional orcaslicer MCP + routing, automation &amp; onboarding skills) from https://github.com/demeyer1/autobot-gemini (latest release tag):
+
+      <div class="diagram-frame" id="walkthrough" style="margin-bottom:24px;">
+        <img src="assets/demo-cdp-budget.gif" alt="Illustrative workflow walkthrough of autobot-gemini v2.4.0 showing capped Gemini 4 routing + $0 Chrome CDP semantic_v2 CUA under a $10/day SQLite WAL budget cap with 80% Flex -50% auto-throttling" width="1000" height="590" />
+        <div class="diagram-cap">
+          <span><strong>Illustrative <code>plan:</code> Walkthrough:</strong> Explicit <code>carbon flex plan:</code> &rarr; <code>$0</code> CDP Execute &rarr; <code>Verify</code> with <code>80%</code> Flex <code>-50%</code> cap</span>
+          <a href="./opensky-vs-autobot-gemini.html">Compare vs. Skydive &amp; Opensky &rarr;</a>
+        </div>
+      </div>
+
+      <div class="diagram-frame" id="architecture">
+        <img src="assets/architecture-diagram.png" alt="autobot-gemini End-to-End Architecture Diagram showing Mobile Remote Control, Antigravity Host Orchestration Plane, Budget-Capped api-brain MCP, and Apple-Signed cua-driver Bare-Metal Desktop CUA" width="2400" height="1520" />
+        <div class="diagram-cap">
+          <span><strong>End-to-End Architecture:</strong> Phone &rarr; Antigravity Host (<code>$0</code> Ultra) &rarr; Dual Engines (Frontier <code>api&#8209;brain</code> + Signed <code>cua&#8209;driver</code>)</span>
+          <a href="assets/architecture-diagram.png" target="_blank" rel="noopener">Open full-resolution diagram &nearr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- +40% HYBRID INTELLIGENCE ECONOMICS -->
+    <section id="economics">
+      <div class="sec-head">
+        <span class="eyebrow eyebrow-v">Budget-Capped Frontier Intelligence</span>
+        <h2>How You Unlock 40% or More Intelligence at a Fraction of BYOK Cost</h2>
+        <p class="sec-lead">
+          Uncapped BYOK burns frontier token rates on every routine click, file read, and trivial edit. <code>autobot&#8209;gemini</code> keeps everyday work at <strong>$0 on Ultra</strong> and invokes raw Gemini 4 Neon XHigh &amp; Carbon High strictly where intelligence moves the needle — enforced by a local SQLite governor.
+        </p>
+      </div>
+
+      <div class="diagram-frame" style="margin-bottom:24px;">
+        <img src="assets/hybrid-economics.png" alt="Hybrid Intelligence Economics comparing Subscription Only, Uncapped BYOK, and autobot-gemini Hybrid Brain with Flex -50% auto-throttling and $0 Ultra fallback" width="2400" height="1120" />
+        <div class="diagram-cap">
+          <span><strong>Flexible Economics:</strong> Default <code>Full Stays Full</code> (pure GUI CUA on <code>$0</code> Ultra) + optional <code>plan:</code> budget-stretching split.</span>
+          <a href="assets/hybrid-economics.png" target="_blank" rel="noopener">Open full-resolution chart &nearr;</a>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="card card-v">
+          <span class="tag t-v">Explicit Trigger Only</span>
+          <h3>$0 Default Spend</h3>
+          <p>Keep built-in uncapped BYOK OFF. Normal turns spend <strong>$0</strong>; add <code>neon:</code> or <code>carbon:</code> only for hard tasks.</p>
+        </div>
+        <div class="card card-c">
+          <span class="tag t-c">Full Stays Full (v2.4.0)</span>
+          <h3>Full API + Optional Plan</h3>
+          <p><code>neon:</code> &amp; <code>carbon:</code> run Workspace CLIs, local MCPs &amp; images natively on API (pure GUI CUA on <strong>$0 Ultra</strong>); add <code>plan:</code> anytime for <code>Plan &rarr; $0 Ultra &rarr; Verify</code>.</p>
+        </div>
+        <div class="card card-a">
+          <span class="tag t-a">SQLite WAL Governor</span>
+          <h3>Flex -50% &amp; Hard Cap</h3>
+          <p>Default <strong>$10/day</strong> cap shifts to half-price <strong>Flex (-50%)</strong> at 80% and falls back to <code>$0</code> Ultra at 100% or <code>HTTP&nbsp;402</code>.</p>
+        </div>
+        <div class="card card-e">
+          <span class="tag t-e">Zero Hanging Sockets</span>
+          <h3>Anti-Stall &amp; Resume</h3>
+          <p>Async <code>client.aio</code> streaming watchdogs, &lt;1s cancel, auto <code>Flex&nbsp;&rarr;&nbsp;Std</code> upgrade, 95% cache wrap-ups, and <code>resume&nbsp;&lt;id&gt;</code> checkpoints.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FULL DESKTOP CUA + MOBILE REMOTE -->
+    <section id="cua">
+      <div class="sec-head">
+        <span class="eyebrow eyebrow-e">Bare-Metal macOS Control + Mobile Autonomy</span>
+        <h2>Full Desktop Computer Use — Piloted Remotely From Your Mobile Phone</h2>
+        <p class="sec-lead">
+          Skip brittle headless browser sandboxes that break on SSO logins and 2FA walls. <code>autobot&#8209;gemini</code> pairs Antigravity Mobile with Apple-signed <code>cua&#8209;driver</code> (<code>&gt;=0.70.0</code>) so your phone can safely orchestrate your real logged-in MacBook Pro from anywhere.
+        </p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card card-e">
+          <span class="tag t-e">Real Chrome CDP</span>
+          <h3>Logged-In Browser Automation</h3>
+          <p>Attaches to your <code>existing_profile</code> with <code>semantic_v2</code> typed DOM refs, batched ~1&#8209;2s CLI flows that avoid stealing focus, and clean Chrome autofill sign-ins without raw password extraction.</p>
+        </div>
+        <div class="card card-c">
+          <span class="tag t-c">Native macOS AX</span>
+          <h3>Every Desktop App &amp; Messages</h3>
+          <p>Drives native macOS apps via exact Accessibility <code>element_token</code> snapshots and batched <code>run_steps</code>, plus high-speed voice/chat <code>Messages.app</code> triage with unread-preserving scans.</p>
+        </div>
+        <div class="card card-v">
+          <span class="tag t-v">Phone &rarr; Always-On Mac</span>
+          <h3>Mobile Remote &amp; Launchd Crons</h3>
+          <p>Send voice or chat instructions from your phone anytime, or register restart-proof macOS <code>launchd</code> crons via <code>agy-cron-ctl.sh</code>. Every turn returns a verified <code>[Usage | ...]</code> receipt.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- REAL-WORLD WORKFLOWS -->
+    <section id="workflows">
+      <div class="sec-head">
+        <span class="eyebrow">In Action</span>
+        <h2>Real-World Workflows You Can Trigger From Your Phone Today</h2>
+        <p class="sec-lead">
+          Four concrete examples showing how voice or chat prompts from your phone coordinate frontier reasoning, $0 Ultra execution, and bare-metal desktop control.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="wf-card">
+          <div class="wf-prompt mono"><span class="wf-flag">carbon flex plan:</span> Audit auth middleware for race conditions, patch, test &amp; open a PR.</div>
+          <div class="wf-flow"><strong>Pipeline:</strong> Carbon High (Flex -50%) writes the exact fix spec &rarr; <strong>$0 Ultra</strong> edits code, runs <code>pytest</code>, and drives logged-in Chrome via CDP to open the draft PR &rarr; Carbon High audits <code>git diff</code> &amp; tests.</div>
+          <div class="wf-receipt mono">VERDICT: PASS &bull; [Usage | API $0.19 Flex &bull; Day $1.12/$10]</div>
+        </div>
+
+        <div class="wf-card">
+          <div class="wf-prompt mono"><span class="wf-flag">neon flex:</span> Refactor billing/ledger.py for multi-currency rounding &amp; add 15 edge tests.</div>
+          <div class="wf-flow"><strong>Pipeline:</strong> Neon XHigh (Flex -50%) runs directly in <code>mode="full"</code> with local file/shell tools, async streaming heartbeats, and a 450-turn safety fuse — auto-upgrading to Standard only if Flex stalls.</div>
+          <div class="wf-receipt mono">15/15 passing &bull; [Usage | API $0.24 Flex &bull; Day $1.36/$10]</div>
+        </div>
+
+        <div class="wf-card">
+          <div class="wf-prompt mono"><span class="wf-flag" style="color:#6EE7B7;">(no prefix &mdash; $0 Ultra):</span> Triage unread Messages &amp; draft replies for urgent team threads.</div>
+          <div class="wf-flow"><strong>Pipeline:</strong> <code>$0</code> Ultra + signed <code>cua&#8209;driver</code> runs <code>triage_messages.py</code> over <code>Messages.app</code> without clearing unread badges, filters OTP/promo noise, and sends verbatim cards to your phone.</div>
+          <div class="wf-receipt mono">Drafts verified &bull; [Usage | API $0.00 &bull; $0 Ultra]</div>
+        </div>
+
+        <div class="wf-card">
+          <div class="wf-prompt mono"><span class="wf-flag">neon plan:</span> Pull Q4 KPIs from logged-in Chrome, update Google Sheets &amp; build 6 slides.</div>
+          <div class="wf-flow"><strong>Pipeline:</strong> Neon XHigh plans KPIs &amp; narrative &rarr; <strong>$0 Ultra</strong> reads live Chrome via CDP, updates Sheets/Slides via OAuth, and runs Fresh-Eye Visual QA &rarr; Neon XHigh audits final figures.</div>
+          <div class="wf-receipt mono">Visual QA PASS &bull; [Usage | API $0.16 Flex &bull; Day $1.52/$10]</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONE-PROMPT INSTALL -->
+    <section id="install">
+      <div class="install-card" style="margin-bottom:20px;">
+        <div class="install-top">
+          <div>
+            <span class="eyebrow eyebrow-e" style="margin-bottom:4px;">Any MCP Client &bull; macOS / Linux / Windows</span>
+            <h2 style="margin:0;font-size:1.45rem;">Option 1 &mdash; Standalone <code>autobot-api-brain-mcp</code> (No Antigravity Required)</h2>
+          </div>
+          <a class="btn btn-secondary" href="./gemini-budget-cap-mcp.html" style="padding:10px 16px;font-size:0.9rem;">All Client Snippets &rarr;</a>
+        </div>
+        <pre># Offline keyless check ($0 — no API key required)
+uvx --from "git+https://github.com/demeyer1/autobot-gemini.git#subdirectory=mcp_servers/api-brain-mcp" autobot-api-brain-mcp --status
+
+# Or build &amp; run in Docker directly from the tagged release
+docker build -t autobot-api-brain-mcp "https://github.com/demeyer1/autobot-gemini.git#v2.4.0:mcp_servers/api-brain-mcp"
+docker run -i --rm -e GEMINI_API_KEY="$GEMINI_API_KEY" -v autobot-api-brain-data:/data autobot-api-brain-mcp</pre>
+      </div>
+
+      <div class="install-card">
+        <div class="install-top">
+          <div>
+            <span class="eyebrow eyebrow-v" style="margin-bottom:4px;">60-Second Setup</span>
+            <h2 style="margin:0;font-size:1.45rem;">Option 2 &mdash; &#x26A1; One-Prompt Install (or Upgrade) for Antigravity on macOS</h2>
+          </div>
+          <div style="display:flex;align-items:center;">
+            <button class="btn btn-primary" id="copyBtn" type="button" style="padding:10px 16px;font-size:0.9rem;">Copy Install Prompt</button>
+            <span class="ok" id="copyMsg" aria-live="polite"></span>
+          </div>
+        </div>
+        <pre id="installPrompt">Install or upgrade autobot-gemini (signed cua-driver + budget-capped api-brain MCP + optional orcaslicer MCP + routing, CUA, cron &amp; onboarding skills) from https://github.com/demeyer1/autobot-gemini (latest release tag):
 
 1. Clone or fetch the latest tagged release of `https://github.com/demeyer1/autobot-gemini.git` into `~/.cache/autobot-gemini/repo`, checkout the latest `v*` tag, and verify `release-manifest.json` SHA-256 checksums before executing anything.
-2. Run `python3 deploy/install_or_upgrade.py --prepare-and-cutover-code --self-cid "&lt;Conversation ID&gt;"` to verify macOS + Python &gt;=3.11, bootstrap signed `cua-driver` (&gt;=0.70.0), optional `ripgrep`, and isolated `.venv` environments, snapshot live configs without clobbering existing MCPs or rules, run offline `pytest`, and atomically cut over code + configs.
-3. Check `api_brain_status`: if upgrading an already-running `api-brain`, pause and ask me to restart `api-brain` in Customizations -&gt; MCP Servers and confirm `code_stale: false`; then run `python3 deploy/install_or_upgrade.py --cutover-docs`.
-4. Immediately load the `antigravity-welcome` skill and guide me through the warm welcome, hidden-input macOS Keychain API key setup, and daily budget preferences.</pre>
+2. Run `python3 deploy/install_or_upgrade.py --prepare-and-cutover-code --self-cid "&lt;Conversation ID&gt;"` to:
+   - verify macOS + Python &gt;=3.11, bootstrap and Apple-signature-verify official `cua-driver` (&gt;=0.70.0), optional `ripgrep`, and isolated `.venv` environments for `api-brain-mcp` (and `orcaslicer-mcp` if OrcaSlicer.app is installed or requested),
+   - snapshot existing `~/.gemini/config/{mcp_config.json,hooks.json,GEMINI.md}` without clobbering any third-party MCP servers, custom hooks, spend ledgers, or custom rules,
+   - run offline staging `pytest` checks and atomically cut over code + configs.
+3. Check `api_brain_status` (or on a fresh install before MCP tools load in-session, run `~/.gemini/config/mcp_servers/api-brain-mcp/.venv/bin/python ~/.gemini/config/mcp_servers/api-brain-mcp/server.py --status`):
+   - If upgrading an already-running `api-brain` (`code_stale: true` or pre-cutover PID), pause and ask me to click **Customizations -&gt; MCP Servers -&gt; api-brain -&gt; Restart** (and **cua-driver -&gt; Restart** if updated), then confirm `code_stale` is `false`.
+   - On a fresh install, run `python3 deploy/install_or_upgrade.py --cutover-docs` immediately to activate `GEMINI.md` and skills, then remind me to refresh/restart `api-brain` and `cua-driver` in **Customizations -&gt; MCP Servers**.
+   - On an upgrade once the restart is verified, run `python3 deploy/install_or_upgrade.py --cutover-docs`.
+4. Immediately load the `antigravity-welcome` skill and guide me through the warm welcome, hidden-input macOS Keychain API key check/setup, and daily budget preferences.</pre>
+
+        <div class="safe-strip">
+          <span class="safe-chip">&#x2713; Preserves existing MCPs &amp; custom rules</span>
+          <span class="safe-chip">&#x2713; Hidden-input macOS Keychain key setup (0 chat leak)</span>
+          <span class="safe-chip">&#x2713; 1-command <code>--rollback</code> snapshot</span>
+        </div>
+      </div>
     </section>
 
-    <div class="grid">
-      <div class="card">
-        <h3>Hard Daily Wallet Cap + Flex -50%</h3>
-        <p>Keychain-only Gemini auth, SQLite WAL ledger, automatic shift to half-price Flex at 80%, and seamless fallback to $0 Ultra at 100%—zero uncapped BYOK surprises.</p>
+    <!-- SECURITY + OPTIONAL MODULES -->
+    <section>
+      <div class="grid-2">
+        <div class="card card-a">
+          <span class="tag t-a">Defense-in-Depth</span>
+          <h3>Fail-Closed Security &amp; Zero-Downtime Lifecycle</h3>
+          <p>
+            API keys enter strictly via native macOS hidden-input dialogs into Keychain (<code>antigravity-api-brain-gemini</code>). Official <code>cua-driver</code> is verified via Apple Developer <code>codesign</code> (<code>com.trycua.driver</code> / <code>YCK386LBJ7</code>). Upgrades run a 5-source idle drain, offline <code>pytest</code>, &lt;5ms atomic swaps, and fail-closed <code>privacy_gate.py</code> CI checks.
+          </p>
+        </div>
+        <div class="card">
+          <span class="tag t-c">Opt-In Modular Extensions</span>
+          <h3>Optional 3D Manufacturing &amp; Editorial Modules</h3>
+          <p>
+            Keep your workstation minimal — optional modules only activate when present or requested: <code>orcaslicer-mcp</code> (6 headless OrcaSlicer &amp; Bambu Lab tools, auto-enabled if <code>OrcaSlicer.app</code> is installed), unmanned Bambu Lab H2D ejection &amp; DfAM skills, and 16:9 editorial lookbook slides.
+          </p>
+        </div>
       </div>
-      <div class="card">
-        <h3>Anti-Stall Streaming Engine</h3>
-        <p>Async <code>client.aio</code> streaming watchdogs unblock stalled sockets in &lt;1s, stream live chunk heartbeats, and auto-upgrade Flex &rarr; Standard on stalls or thinking drops.</p>
-      </div>
-      <div class="card">
-        <h3>Signed CUA + Chrome CDP</h3>
-        <p>Bootstraps official <code>trycua/cua</code> with Apple Developer TeamID verification—zero re-bundled binaries—and preserves your existing desktop permission preferences.</p>
-      </div>
-      <div class="card">
-        <h3>OrcaSlicer + Bambu H2D Stack</h3>
-        <p>6 headless slicing/verification MCP tools plus unmanned bed-cooled sled ejection, pure UTF-8 ASCII STL primitives, and DfAM red-team workflows.</p>
-      </div>
-      <div class="card">
-        <h3>Zero-Downtime Atomic Upgrades</h3>
-        <p>5-source idle drain check, <code>maintenance.lock</code> deferral, &lt;5ms atomic file swaps, fail-closed PID restart gates, and one-command rollback.</p>
-      </div>
-      <div class="card">
-        <h3>Fail-Closed Privacy Gate</h3>
-        <p>Automated AST, secret, path, email, UUID, entropy, and git-history scanning enforced on every release and CI run.</p>
-      </div>
-    </div>
-
-    <section class="card" id="skydive">
-      <h2>Is there a Skydive alternative for Gemini on Mac?</h2>
-      <p>For desktop control, yes. <a href="https://github.com/demeyer1/autobot-gemini">autobot-gemini</a> connects Gemini in Antigravity to <a href="https://github.com/trycua/cua">Cua's cua-driver</a>. It works independently of OpenAI's live voice interface.</p>
-      <p><a href="https://github.com/demeyer1/autobot-gemini/releases/tag/v2.1.1">Version 2.1.1</a> shipped on December 10, 2026 (UTC), four days before the <a href="https://openai.com/index/meet-skydive/">Skydive announcement</a>. Gemini services have their own usage limits and possible API costs.</p>
     </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <div class="sec-head">
+        <span class="eyebrow">FAQ</span>
+        <h2>Frequently Asked Questions</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq" open>
+          <summary>How does autobot-gemini unlock 40% or more intelligence without blowing up my API bill?</summary>
+          <p>Normal unflagged turns stay at <strong>$0</strong> on Ultra. Explicitly flagged prompts (<code>neon:</code> / <code>carbon:</code>) run in <strong>&ldquo;Full Stays Full&rdquo;</strong> mode by default &mdash; owning coding, native Google Workspace CLIs (<code>gslides</code>, <code>gdrive</code>, <code>gdocs</code>, <code>gsheets</code>, <code>gmail</code>, <code>gcalendar</code>), local MCPs (<code>mcp_server_call</code>), and image generation (<code>generate_image</code>) directly on the Paid API while delegating only pure GUI CUA to <code>$0</code> Ultra &mdash; or in explicit <code>Plan &rarr; $0 Ultra &rarr; Verify</code> mode whenever you add <code>plan:</code>. A local SQLite WAL ledger enforces your daily hard cap ($10/day default), shifts to half-price Flex (-50%) at 80%, and falls back cleanly to $0 Ultra at 100%.</p>
+        </details>
+        <details class="faq">
+          <summary>How does remote control from my mobile phone work?</summary>
+          <p>Antigravity syncs sessions between your phone and your MacBook Pro. With <code>autobot-gemini</code> installed on your Mac, voice or text prompts sent from Antigravity Mobile can drive your logged-in Chrome browser via CDP, control native macOS apps via AX, triage <code>Messages.app</code>, run local tests/git workflows, or schedule restart-proof <code>launchd</code> crons — then send back verified outputs and an exact 1-line <code>[Usage | ...]</code> receipt.</p>
+        </details>
+        <details class="faq">
+          <summary>How does api-brain prevent silent stalls and mid-session crashes?</summary>
+          <p><code>api-brain</code> streams via async <code>client.aio.models.generate_content_stream</code> with per-chunk idle watchdogs (120s Flex / 300s Standard), &lt;1s cooperative cancel, live <code>api_brain_poll</code> heartbeats, automatic <code>Flex &rarr; Standard</code> upgrades on stalls or thinking drops, HTTP 402 fail-fast, 95% prompt-cache preservation on wrap-ups, and resumable checkpoints (<code>resume &lt;task_id&gt;</code>).</p>
+        </details>
+        <details class="faq">
+          <summary>Will installing autobot-gemini overwrite my existing MCP servers or GEMINI.md rules?</summary>
+          <p>No. <code>deploy/merge_configs.py</code> snapshots your live files first, touches only <code>cua-driver</code>, <code>api-brain</code>, and (when present/requested) <code>orcaslicer</code> inside <code>mcp_config.json</code>, and updates only the fenced <code>&lt;!-- BEGIN AUTOBOT-GEMINI --&gt;</code> block in <code>GEMINI.md</code>.</p>
+        </details>
+      </div>
+    </section>
+
     <footer>
-      <span>autobot-gemini v2.1.1 &bull; MIT License</span>
-      <span>
-        <a href="https://github.com/demeyer1/autobot-gemini">GitHub</a> &middot;
-        <a href="https://github.com/demeyer1/autobot-gemini/blob/main/CHANGELOG.md">Changelog</a> &middot;
-        <a href="https://raw.githubusercontent.com/demeyer1/autobot-gemini/main/llms-full.txt">llms-full.txt</a>
-      </span>
+      <div class="foot-inner">
+        <span><strong>autobot-gemini</strong> v2.4.0 &bull; MIT License &bull; MCP (Cross-OS) &amp; CUA (macOS 13+)</span>
+        <div class="foot-links">
+          <a href="./opensky-vs-autobot-gemini.html">vs. Opensky</a>
+          <a href="./gemini-budget-cap-mcp.html">MCP Guide</a>
+          <a href="https://github.com/demeyer1/autobot-gemini">GitHub</a>
+          <a href="https://github.com/demeyer1/autobot-gemini/blob/main/CHANGELOG.md">Changelog</a>
+          <a href="https://github.com/demeyer1/autobot-gemini/blob/main/CONTRIBUTING.md">Contributing</a>
+          <a href="https://raw.githubusercontent.com/demeyer1/autobot-gemini/main/llms.txt">llms.txt</a>
+          <a href="https://raw.githubusercontent.com/demeyer1/autobot-gemini/main/llms-full.txt">llms-full.txt</a>
+        </div>
+      </div>
     </footer>
   </main>
+
   <script>
     document.getElementById("copyBtn").addEventListener("click", function () {
       var text = document.getElementById("installPrompt").textContent;

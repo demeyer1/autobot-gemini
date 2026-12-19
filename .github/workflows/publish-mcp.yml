@@ -1,0 +1,354 @@
+name: Publish api-brain-mcp (GHCR, MCPB Release Bundle, PyPI & Official MCP Registry)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      skip_registry:
+        description: "Skip publishing to registry.modelcontextprotocol.io"
+        type: boolean
+        default: false
+      registry_only:
+        description: "Only run the MCP Registry publish step (skips rebuilding OCI/MCPB/PyPI)"
+        type: boolean
+        default: false
+
+jobs:
+  publish-oci:
+    if: ${{ !inputs.registry_only }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract and verify version
+        id: meta
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d ' \n' < VERSION)"
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ] && [ "${GITHUB_REF_NAME:-}" != "v${VERSION}" ]; then
+            echo "::error::Git tag '${GITHUB_REF_NAME}' does not match VERSION 'v${VERSION}'"
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/demeyer1/autobot-api-brain-mcp" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push OCI image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./mcp_servers/api-brain-mcp
+          file: ./mcp_servers/api-brain-mcp/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
+            ${{ steps.meta.outputs.image }}:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/demeyer1/autobot-gemini
+            io.modelcontextprotocol.server.name=io.github.demeyer1/api-brain-mcp
+
+  publish-mcpb:
+    if: ${{ !inputs.registry_only }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      mcpb_url: ${{ steps.bundle.outputs.mcpb_url }}
+      mcpb_sha256: ${{ steps.bundle.outputs.mcpb_sha256 }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build deterministic MCPB bundle and upload to GitHub Release
+        id: bundle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          umask 022
+          VERSION="$(tr -d ' \n' < VERSION)"
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ] && [ "${GITHUB_REF_NAME:-}" != "v${VERSION}" ]; then
+            echo "::error::Git tag '${GITHUB_REF_NAME}' does not match VERSION 'v${VERSION}'"
+            exit 1
+          fi
+          BUNDLE="autobot-api-brain-mcp-${VERSION}.mcpb"
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          from pathlib import Path
+
+          version = Path("VERSION").read_text(encoding="utf-8").strip()
+          bundle_path = Path(f"autobot-api-brain-mcp-{version}.mcpb")
+          src_dir = Path("mcp_servers/api-brain-mcp")
+          manifest = {
+              "manifest_version": "0.3",
+              "name": "autobot-api-brain-mcp",
+              "display_name": "API Brain MCP (Gemini 4 Budget-Capped Router)",
+              "version": version,
+              "description": "Budget-capped Gemini 4 MCP router: hard daily cap, Flex -50% throttle, async jobs & checkpoints.",
+              "author": {"name": "autobot-gemini contributors"},
+              "repository": {"type": "git", "url": "https://github.com/demeyer1/autobot-gemini.git"},
+              "homepage": "https://demeyer1.github.io/autobot-gemini/",
+              "license": "MIT",
+              "server": {
+                  "type": "python",
+                  "entry_point": "server/server.py",
+                  "mcp_config": {
+                      "command": "python3",
+                      "args": ["${__dirname}/server/server.py"],
+                      "env": {"GEMINI_API_KEY": "${user_config.gemini_api_key}"},
+                  },
+              },
+              "user_config": {
+                  "gemini_api_key": {
+                      "type": "string",
+                      "title": "Gemini API Key",
+                      "description": "Google AI Studio Gemini API key (AQ. or AIza...). Optional on macOS when stored in Keychain.",
+                      "sensitive": True,
+                      "required": False,
+                  }
+              },
+          }
+          files = [
+              "server.py",
+              "engine.py",
+              "ledger.py",
+              "tools_local.py",
+              "telemetry.py",
+              "stop_telemetry_hook.py",
+              "pyproject.toml",
+              "requirements.lock",
+              "README.md",
+          ]
+          fixed_dt = (2026, 12, 18, 0, 0, 0)
+          with zipfile.ZipFile(bundle_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+              zi = zipfile.ZipInfo("manifest.json", date_time=fixed_dt)
+              zi.compress_type = zipfile.ZIP_DEFLATED
+              zi.external_attr = (0o100644 << 16)
+              zf.writestr(zi, json.dumps(manifest, indent=2) + "\n")
+              for fname in files:
+                  data = (src_dir / fname).read_bytes()
+                  fzi = zipfile.ZipInfo(f"server/{fname}", date_time=fixed_dt)
+                  fzi.compress_type = zipfile.ZIP_DEFLATED
+                  fzi.external_attr = (0o100644 << 16)
+                  zf.writestr(fzi, data)
+          sha = hashlib.sha256(bundle_path.read_bytes()).hexdigest()
+          print(f"Built {bundle_path} ({bundle_path.stat().st_size} bytes, sha256={sha})")
+          PY
+
+          SHA256="$(sha256sum "$BUNDLE" | awk '{print $1}')"
+          TAG="v${VERSION}"
+          # Wait up to 90s for publish_release.py to create the GitHub Release; create minimal release if still absent
+          RELEASE_READY=0
+          for _ in $(seq 1 30); do
+            if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+              RELEASE_READY=1
+              break
+            fi
+            sleep 3
+          done
+          if [ "$RELEASE_READY" -ne 1 ]; then
+            gh release create "$TAG" --repo "${GITHUB_REPOSITORY}" --title "autobot-gemini ${TAG}" --notes "Release ${TAG}"
+          fi
+          gh release upload "$TAG" "$BUNDLE" --repo "${GITHUB_REPOSITORY}" --clobber
+
+          ASSET_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${BUNDLE}"
+          for _ in $(seq 1 15); do
+            STATUS="$(curl -sSI "$ASSET_URL" | awk 'NR==1{print $2}')"
+            if [ "$STATUS" = "200" ] || [ "$STATUS" = "302" ]; then
+              break
+            fi
+            sleep 2
+          done
+          echo "mcpb_url=${ASSET_URL}" >> "$GITHUB_OUTPUT"
+          echo "mcpb_sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+
+  publish-pypi:
+    if: ${{ !inputs.registry_only && vars.PYPI_PUBLISH_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel and sdist
+        run: |
+          python3 -m pip install --upgrade pip build
+          python3 -m build --outdir dist mcp_servers/api-brain-mcp
+
+      - name: Publish to PyPI via OIDC Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+
+  publish-mcp-registry:
+    if: ${{ !inputs.skip_registry && always() && (needs.publish-oci.result == 'success' || needs.publish-oci.result == 'skipped') && (needs.publish-mcpb.result == 'success' || needs.publish-mcpb.result == 'skipped') && (needs.publish-pypi.result == 'success' || needs.publish-pypi.result == 'skipped') }}
+    needs: [publish-oci, publish-mcpb, publish-pypi]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.34
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Assemble server.json from verified public packages (MCPB + OCI if public)
+        id: prep
+        env:
+          MCPB_URL_OUT: ${{ needs.publish-mcpb.outputs.mcpb_url }}
+          MCPB_SHA_OUT: ${{ needs.publish-mcpb.outputs.mcpb_sha256 }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, urllib.request, urllib.error
+          from pathlib import Path
+
+          version = Path("VERSION").read_text(encoding="utf-8").strip()
+          server = json.loads(Path("server.json").read_text(encoding="utf-8"))
+          assert server["version"] == version, f"server.json {server['version']} != VERSION {version}"
+          assert len(server["description"]) <= 100, f"description too long: {len(server['description'])}"
+
+          env_vars = server["packages"][0].get("environmentVariables", [])
+          packages = []
+
+          # 1. Probe public MCPB GitHub Release asset (always public on public repo)
+          repo = os.environ.get("GITHUB_REPOSITORY", "demeyer1/autobot-gemini")
+          mcpb_url = os.environ.get("MCPB_URL_OUT") or f"https://github.com/{repo}/releases/download/v{version}/autobot-api-brain-mcp-{version}.mcpb"
+          mcpb_sha = os.environ.get("MCPB_SHA_OUT") or ""
+          try:
+              if not mcpb_sha:
+                  with urllib.request.urlopen(mcpb_url, timeout=20) as r:
+                      mcpb_sha = hashlib.sha256(r.read()).hexdigest()
+              class NoRedirect(urllib.request.HTTPRedirectHandler):
+                  def redirect_request(self, req, fp, code, msg, headers, newurl):
+                      return None
+              opener = urllib.request.build_opener(NoRedirect)
+              req = urllib.request.Request(mcpb_url, method="HEAD", headers={"User-Agent": "MCP-Registry-Validator/1.0"})
+              try:
+                  with opener.open(req, timeout=15) as resp:
+                      code = resp.status
+                      loc = resp.headers.get("Location", "")
+              except urllib.error.HTTPError as e:
+                  code = e.code
+                  loc = e.headers.get("Location", "") if e.headers else ""
+              if (code == 200 or (300 <= code < 400 and loc)) and len(mcpb_sha) == 64:
+                  packages.append({
+                      "registryType": "mcpb",
+                      "identifier": mcpb_url,
+                      "version": version,
+                      "fileSha256": mcpb_sha,
+                      "transport": {"type": "stdio"},
+                      "environmentVariables": env_vars,
+                  })
+                  print(f"Verified public MCPB release asset ({code}): {mcpb_url}")
+          except Exception as exc:
+              print(f"::warning::MCPB probe skipped: {exc}")
+
+          # 2. Probe anonymous GHCR manifest pull (only include OCI when package visibility is public)
+          ghcr_public = False
+          try:
+              tok_url = f"https://ghcr.io/token?scope=repository:{repo.split('/')[0]}/autobot-api-brain-mcp:pull"
+              with urllib.request.urlopen(tok_url, timeout=10) as tr:
+                  tok = json.loads(tr.read().decode("utf-8")).get("token", "")
+              if tok:
+                  m_url = f"https://ghcr.io/v2/{repo.split('/')[0]}/autobot-api-brain-mcp/manifests/{version}"
+                  m_req = urllib.request.Request(
+                      m_url,
+                      headers={
+                          "Authorization": f"Bearer {tok}",
+                          "Accept": "application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json",
+                      },
+                  )
+                  with urllib.request.urlopen(m_req, timeout=10) as mr:
+                      if mr.status == 200:
+                          ghcr_public = True
+          except Exception:
+              ghcr_public = False
+
+          if ghcr_public:
+              packages.append({
+                  "registryType": "oci",
+                  "identifier": f"ghcr.io/{repo.split('/')[0]}/autobot-api-brain-mcp:{version}",
+                  "transport": {"type": "stdio"},
+                  "environmentVariables": env_vars,
+              })
+              print("Verified public GHCR OCI image.")
+          else:
+              msg = (
+                  "GHCR package ghcr.io/demeyer1/autobot-api-brain-mcp is currently private (GitHub personal account default on initial creation). "
+                  "Publishing verified public MCPB release bundle to Official MCP Registry now; flip GHCR Package Settings -> Public anytime to add OCI."
+              )
+              print(f"::notice::{msg}")
+              summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+              if summary_path:
+                  Path(summary_path).open("a", encoding="utf-8").write(f"### GHCR Visibility Note\n{msg}\n")
+
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as out:
+              if packages:
+                  server["packages"] = packages
+                  Path("server.json").write_text(json.dumps(server, indent=2) + "\n", encoding="utf-8")
+                  out.write("ready=true\n")
+                  print(f"Prepared server.json with {len(packages)} verified public package(s).")
+              else:
+                  out.write("ready=false\n")
+                  print("::warning::No publicly reachable package artifact found yet; skipping MCP Registry publish.")
+          PY
+
+      - name: Install cosign
+        if: steps.prep.outputs.ready == 'true'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6
+
+      - name: Download and verify mcp-publisher
+        if: steps.prep.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Validate server.json with mcp-publisher
+        if: steps.prep.outputs.ready == 'true'
+        run: ./mcp-publisher validate server.json
+
+      - name: Authenticate & Publish to Official MCP Registry via GitHub OIDC
+        if: steps.prep.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          ./mcp-publisher login github-oidc
+          if ! ./mcp-publisher publish --skip-existing server.json; then
+            echo "::warning::Official MCP Registry publish returned non-zero (check upstream registry status or re-run workflow_dispatch with registry_only=true)."
+          fi

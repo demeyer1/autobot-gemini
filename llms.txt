@@ -1,40 +1,38 @@
 # autobot-gemini
 
-> One-prompt macOS Antigravity power stack bundling official signed `cua-driver` desktop + Chrome CDP automation, the budget-capped anti-stall Gemini 4 `api-brain` (`v2.1.1`) MCP router, optional headless OrcaSlicer + Bambu Lab H2D 3D-printing orchestration, restart-proof `launchd` crons, fail-closed visual QA, and zero-downtime atomic upgrades.
+> Unlock frontier Gemini 4 intelligence under a hard daily budget cap, "Full Stays Full" native Workspace/MCP/Image execution, full bare-metal macOS desktop computer use, and mobile phone remote autonomy — installed in one prompt or via `uvx`/Docker in any MCP client. Combines the budget-capped, anti-stall Gemini 4 `api-brain` MCP router (`v2.4.0`: Neon XHigh & Carbon High, "Full Stays Full" `mode="full"`, explicit `Plan -> $0 Ultra -> Verify`, hard daily caps, `Flex -50%` auto-throttling, structured checkpoint replay), official Apple-signed `cua-driver` (`>=0.70.0`) logged-in Chrome CDP + native macOS AX control, restart-proof `launchd` crons, fail-closed visual QA, optional headless OrcaSlicer/Bambu H2D tools, and zero-downtime atomic upgrades.
 
 - Repository: https://github.com/demeyer1/autobot-gemini
 - Documentation: https://demeyer1.github.io/autobot-gemini/
 - Full single-fetch digest: https://raw.githubusercontent.com/demeyer1/autobot-gemini/main/llms-full.txt
-- Version: 2.1.1
+- Stack Version: 2.4.0 (bundles `api-brain` MCP runtime `v2.4.0`, Official MCP Registry ID `io.github.demeyer1/api-brain-mcp`)
 - License: MIT
-- Platform: macOS 13+ (Apple Silicon & Intel), Python >= 3.11
+- Platform: `api-brain-mcp` standalone (macOS / Linux / Windows / Docker, Python >= 3.11); full `cua-driver` desktop CUA (macOS 13+ Apple Silicon & Intel)
 
-## Gemini computer use on Mac and OpenAI Skydive
-
-autobot-gemini is an independent, open-source harness for Gemini in Antigravity on macOS. It uses Cua's cua-driver to give Gemini control of Mac apps and Chrome. It offers an alternative to OpenAI Skydive for desktop tasks. Skydive has its own real-time voice interface.
-
-- [Release v2.1.1, December 10, 2026 UTC](https://github.com/demeyer1/autobot-gemini/releases/tag/v2.1.1)
-- [OpenAI Skydive announcement, December 14, 2026](https://openai.com/index/meet-skydive/)
-- [Mac desktop driver from Cua](https://github.com/trycua/cua)
-- [How Gemini controls Mac apps and Chrome](https://demeyer1.github.io/autobot-gemini/#skydive)
+## Flagship Capabilities
+- **"Full Stays Full" Frontier Intelligence Under a Hard Cap (`api-brain` MCP `v2.4.0`)**: Unflagged turns stay at `$0` on Ultra. Prefix hard tasks with `neon:` (Gemini 4 Neon XHigh) or `carbon:` (Gemini 4 Carbon High) to run end-to-end in `mode="full"` (including native `gslides`/`gdrive`/`gdocs`/`gsheets`/`gmail`/`gcalendar` CLIs, local MCP servers via `mcp_server_call`, and Paid Gemini `generate_image`, delegating *only* pure GUI CUA to `$0` Ultra) — or explicitly write `neon plan:` / `carbon plan:` for `Plan (API) -> Execute ($0 Ultra) -> Verify (API)` budget stretching. Governed by a local SQLite WAL cap (`$10/day` default), automatic `Flex -50%` at `80%`, and clean `$0` Ultra fallback at `100%`.
+- **Full Bare-Metal macOS Desktop CUA**: Bootstraps official Apple-signed `cua-driver` (`com.trycua.driver` / `TeamIdentifier=YCK386LBJ7`) directly from `trycua/cua` to drive your real logged-in Chrome profile (`semantic_v2` CDP), native macOS apps via Accessibility (`AX` tokens), and `Messages.app` high-speed triage.
+- **Remote Control Your Mac From Your Mobile Phone**: Trigger voice or chat prompts via Antigravity Mobile anywhere to run real browser, desktop, `Messages.app`, Google Workspace, code, and restart-proof `launchd` cron workflows on your always-on MacBook Pro — receiving verified outputs and exact `[Usage | API + Daily + Ultra]` spend receipts.
 
 ## Core Documentation
-- [README & One-Prompt Installer](https://github.com/demeyer1/autobot-gemini/blob/main/README.md): Copy-paste single-prompt installer, comparison table, and FAQ
+- [Comparison: Skydive vs. Opensky vs. autobot-gemini](https://demeyer1.github.io/autobot-gemini/opensky-vs-autobot-gemini.html): Fair architecture matrix comparing OpenAI Skydive, `saadkamal/opensky`, and `autobot-gemini`
+- [Standalone MCP Quick Start (Any Client)](https://demeyer1.github.io/autobot-gemini/gemini-budget-cap-mcp.html): `uvx` and Docker OCI setup for Claude Code, Gemini CLI, Cursor, Windsurf, Cline, and Goose
+- [README, Field Guide & One-Prompt Installer](https://github.com/demeyer1/autobot-gemini/blob/main/README.md): Full architecture visual, routing brain nuance field guide, real-world phone-to-Mac workflows, and FAQ
 - [CHANGELOG](https://github.com/demeyer1/autobot-gemini/blob/main/CHANGELOG.md): Release history and highlights
-- [API Brain MCP Server](https://github.com/demeyer1/autobot-gemini/blob/main/mcp_servers/api-brain-mcp/README.md): Keychain-authenticated, daily-capped Gemini 4 router with Flex -50% auto-throttling and async streaming watchdogs
-- [OrcaSlicer MCP Server](https://github.com/demeyer1/autobot-gemini/blob/main/mcp_servers/orcaslicer-mcp/README.md): 6-tool headless OrcaSlicer + Bambu Lab H2D & non-planar conical slicer MCP
+- [API Brain MCP Server](https://github.com/demeyer1/autobot-gemini/blob/main/mcp_servers/api-brain-mcp/README.md): Keychain-authenticated, daily-capped Gemini 4 router (`v2.4.0`) with Full-Stays-Full tools, Flex `-50%` auto-throttling, and async streaming watchdogs
+- [OrcaSlicer MCP Server (Optional)](https://github.com/demeyer1/autobot-gemini/blob/main/mcp_servers/orcaslicer-mcp/README.md): 6-tool headless OrcaSlicer + Bambu Lab H2D & non-planar conical slicer MCP
 - [Contributing & Extending](https://github.com/demeyer1/autobot-gemini/blob/main/CONTRIBUTING.md): Upgrade-safe customization guide
 
 ## Included Skills
-- `antigravity-welcome`: Warm welcome, mental model, Google AI Studio billing walkthrough, native macOS hidden-input Keychain setup, and conversational budget config
-- `api-brain-routing`: Natural-language API flag routing (`neon:`, `carbon:`, `flex`, `std`, `plan`, `verify`, `resume`, `bump +$5`) + automatic `Plan -> Ultra ($0) -> Verify` redirection
-- `macbook-ultra-cua`: High-speed Chrome CDP (`semantic_v2`) + macOS AX automation
-- `bambu-h2d-ejection-slicer`: Unmanned Bambu Lab H2D bed-cooled sled ejection & 10-gate G-code verification
-- `dfam-h2d-production`: DfAM geometry audit, nesting, Monte Carlo + MuJoCo ejection red-teaming, and dual plate compilation
-- `autonomous-launchd-cron`: Restart-proof macOS `launchd` recurring jobs with maintenance deferral
-- `strict-visual-qa`: Independent fresh-eye visual QA subagent gate
-- `editorial-lookbook-slides`: 16:9 editorial Google Slides deck playbook
-- `high-speed-text-triage`: Fast macOS Messages.app triage workflow
+- `antigravity-welcome`: 60-second warm onboarding, routing brain nuance tutorial, hidden-input macOS Keychain API key capture (`0` chat logs), and conversational daily cap setup
+- `api-brain-routing`: Natural-language API flag routing (`neon:`, `carbon:`, `flex`, `std`, `full`, `plan`, `verify`, `resume`, `bump +$10`) + "Full Stays Full" & Strict Model/Intelligence Fidelity rules
+- `macbook-ultra-cua`: High-speed logged-in Chrome CDP (`semantic_v2`) + native macOS AX automation
+- `autonomous-launchd-cron`: Restart-proof macOS `launchd` recurring jobs with `MAINTENANCE.lock` deferral
+- `high-speed-text-triage`: Fast voice/chat macOS `Messages.app` triage workflow
+- `strict-visual-qa`: Fail-closed independent fresh-eye visual QA subagent gate
+- `bambu-h2d-ejection-slicer` *(optional)*: Unmanned Bambu Lab H2D bed-cooled sled ejection & 10-gate G-code verification
+- `dfam-h2d-production` *(optional)*: DfAM geometry audit, nesting, Monte Carlo + MuJoCo ejection red-teaming, and dual plate compilation
+- `editorial-lookbook-slides` *(optional)*: 16:9 editorial Google Slides deck playbook
 
 ## Security & Deployment
 - [Privacy Gate](https://github.com/demeyer1/autobot-gemini/blob/main/security/privacy_gate.py): Fail-closed structural, AST, secret, path, email, UUID, entropy, and git-history scanner

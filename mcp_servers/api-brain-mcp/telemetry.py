@@ -476,6 +476,7 @@ def build_unified_usage_footer(
     profile_label: str = "",
     tier_used: str = "standard",
     stopped_by_limit: bool = False,
+    cumulative_api_cost_usd: float | None = None,
 ) -> str:
     """Format one compact, uniform footer showing BOTH Paid API ($ + tok + daily limit) and Ultra tokens."""
     pct_daily = round(post_decision.pct_used * 100.0, 1)
@@ -489,6 +490,13 @@ def build_unified_usage_footer(
         daily_note = f"{pct_daily}%, Flex@{flex_pct}%"
 
     daily_str = f"Daily: ${post_decision.spent_today_usd:.2f}/${post_decision.effective_limit_usd:.2f} ({daily_note})"
+
+    has_cum = cumulative_api_cost_usd is not None and cumulative_api_cost_usd > api_cost_usd + 1e-6
+    cost_str = (
+        f"${api_cost_usd:.3f} (${cumulative_api_cost_usd:.3f} total)"
+        if has_cum
+        else f"${api_cost_usd:.3f}"
+    )
 
     api_tot = api_uncached_in + api_cached_in + api_out + api_think
     if api_turns > 0:
@@ -504,11 +512,11 @@ def build_unified_usage_footer(
             t_tag = "Std"
         prefix = f"API PAUSED ({profile_label} • {t_tag})" if stopped_by_limit else f"API ({profile_label} • {t_tag})"
         api_part = (
-            f"{prefix}: ${api_cost_usd:.3f} "
+            f"{prefix}: {cost_str} "
             f"({fmt_tok(api_tot)} tok: {fmt_tok(api_think)} think, {fmt_tok(api_out)} out, {cache_pct}% cache)"
         )
     else:
-        api_part = "API: $0.000 (0 tok)"
+        api_part = f"API: {cost_str} (0 tok)" if has_cum else "API: $0.000 (0 tok)"
 
     if ultra.get("found"):
         ultra_part = (

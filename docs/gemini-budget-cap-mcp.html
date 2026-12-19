@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>autobot-api-brain-mcp — Budget-Capped Gemini 4 MCP Server (macOS, Linux, Windows)</title>
+  <meta name="description" content="Run a hard-capped Gemini 4 Neon XHigh & Carbon High stdio MCP router in Claude Code, Gemini CLI, Cursor, Windsurf, Cline, or Docker. SQLite WAL daily cap, 80% Flex -50% auto-throttle, async checkpoints." />
+  <link rel="canonical" href="https://demeyer1.github.io/autobot-gemini/gemini-budget-cap-mcp.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="autobot-api-brain-mcp — Budget-Capped Gemini 4 MCP Server" />
+  <meta property="og:description" content="Add a $10/day hard-capped Gemini 4 router with 80% Flex -50% auto-throttling and resumable checkpoints to any MCP client." />
+  <meta property="og:url" content="https://demeyer1.github.io/autobot-gemini/gemini-budget-cap-mcp.html" />
+  <meta property="og:image" content="https://demeyer1.github.io/autobot-gemini/assets/social-preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "autobot-api-brain-mcp — Budget-Capped Gemini 4 MCP Server (macOS, Linux, Windows)",
+    "datePublished": "2026-12-18",
+    "dateModified": "2026-12-19",
+    "url": "https://demeyer1.github.io/autobot-gemini/gemini-budget-cap-mcp.html",
+    "about": ["Model Context Protocol", "MCP Server", "Gemini API", "Cost Control", "autobot-gemini"],
+    "author": { "@type": "Organization", "name": "autobot-gemini contributors" }
+  }
+  </script>
+  <style>
+    :root { --bg:#070B14; --surface:#0F172A; --border:rgba(148,163,184,0.22); --text:#F8FAFC; --text-2:#CBD5E1; --muted:#94A3B8; --cyan:#38BDF8; --emerald:#10B981; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.65; overflow-x:hidden; }
+    a { color:var(--cyan); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .nav { position:sticky; top:0; z-index:20; backdrop-filter:blur(12px); background:rgba(7,11,20,.82); border-bottom:1px solid var(--border); }
+    .nav-inner { max-width:920px; margin:0 auto; padding:14px 20px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    .brand { font-weight:700; color:var(--text); }
+    .nav-links { display:flex; gap:18px; font-size:.92rem; flex-wrap:wrap; }
+    .wrap { max-width:920px; margin:0 auto; padding:42px 20px 72px; }
+    .pill { display:inline-block; padding:4px 12px; border-radius:999px; font-size:.82rem; font-weight:600; background:rgba(16,185,129,.14); color:#A7F3D0; border:1px solid rgba(16,185,129,.35); }
+    h1 { font-size:clamp(1.38rem,5vw,2.6rem); line-height:1.18; letter-spacing:-.03em; margin:14px 0 12px; overflow-wrap:anywhere; }
+    h1 code { overflow-wrap:anywhere; word-break:break-word; }
+    h2 { font-size:1.35rem; margin:34px 0 10px; }
+    p.lead { color:var(--text-2); font-size:1.06rem; }
+    pre { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px; overflow-x:auto; max-width:100%; white-space:pre-wrap; overflow-wrap:anywhere; word-break:normal; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.86rem; color:#E2E8F0; line-height:1.52; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.86em; background:rgba(148,163,184,.14); padding:2px 6px; border-radius:6px; overflow-wrap:anywhere; }
+    @media (max-width:640px) { pre { font-size:.74rem; padding:14px; } }
+    pre code { background:none; padding:0; }
+    ul { color:var(--text-2); padding-left:22px; }
+    li { margin:6px 0; }
+    footer { margin-top:56px; padding-top:22px; border-top:1px solid var(--border); color:var(--muted); font-size:.88rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="./">autobot-gemini</a>
+      <nav class="nav-links">
+        <a href="./">Overview</a>
+        <a href="./opensky-vs-autobot-gemini.html">vs. Opensky</a>
+        <a href="https://github.com/demeyer1/autobot-gemini">GitHub &rarr;</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <span class="pill">v2.4.0 &bull; MIT &bull; macOS / Linux / Windows</span>
+    <h1><code>autobot-api-brain-mcp</code>: Hard-Capped Gemini 4 MCP Router</h1>
+    <p class="lead">
+      Give <strong>Claude Code, Gemini CLI, Cursor, Windsurf, Cline, Goose, or Google Antigravity</strong> access to raw Gemini 4 Neon XHigh &amp; Carbon High with a provable SQLite WAL daily cap, automatic <code>80%</code> Flex (<code>-50%</code>) throttling, anti-stall streaming watchdogs, and resumable checkpoints.
+    </p>
+
+    <h2>1. Keyless Offline Check (<code>$0</code>)</h2>
+    <pre><code>uvx --from "git+https://github.com/demeyer1/autobot-gemini.git#subdirectory=mcp_servers/api-brain-mcp" \
+  autobot-api-brain-mcp --status</code></pre>
+
+    <h2>2. Add to Claude Code</h2>
+    <pre><code>claude mcp add api-brain -e GEMINI_API_KEY="$GEMINI_API_KEY" -- \
+  uvx --from "git+https://github.com/demeyer1/autobot-gemini.git#subdirectory=mcp_servers/api-brain-mcp" \
+  autobot-api-brain-mcp</code></pre>
+
+    <h2>3. Cursor / Windsurf / Gemini CLI / Cline / Claude Desktop</h2>
+    <pre><code>{
+  "mcpServers": {
+    "api-brain": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/demeyer1/autobot-gemini.git#subdirectory=mcp_servers/api-brain-mcp",
+        "autobot-api-brain-mcp"
+      ],
+      "env": {
+        "GEMINI_API_KEY": "YOUR_GEMINI_API_KEY"
+      }
+    }
+  }
+}</code></pre>
+
+    <h2>4. Docker / OCI</h2>
+    <pre><code>docker build -t autobot-api-brain-mcp "https://github.com/demeyer1/autobot-gemini.git#v2.4.0:mcp_servers/api-brain-mcp"
+docker run -i --rm \
+  -e GEMINI_API_KEY="$GEMINI_API_KEY" \
+  -v autobot-api-brain-data:/data \
+  autobot-api-brain-mcp</code></pre>
+
+    <h2>5. How the Budget &amp; Resilience Guardrails Work</h2>
+    <ul>
+      <li><strong><code>0&ndash;80%</code> of daily cap (<code>$10.00/day</code> default):</strong> Runs Priority Standard (or force <code>service_tier="flex"</code> for <code>-50%</code> anytime).</li>
+      <li><strong><code>80&ndash;100%</code> of daily cap:</strong> Automatically shifts <code>auto</code> calls to half-price Flex (<code>-50%</code>).</li>
+      <li><strong><code>100%</code> cap or HTTP <code>402</code>:</strong> Hard-stops fail-closed with zero retry waste. Adjust anytime via <code>api_brain_set_budget</code>.</li>
+      <li><strong>&ldquo;Full Stays Full&rdquo; + fidelity controls (<code>v2.4.0</code>):</strong> <code>mode="full"</code> natively runs Workspace CLIs, local stdio MCPs (<code>mcp_server_call</code>), and Paid Gemini images (<code>generate_image</code>), with <code>disable_tools=True</code> (1-turn blind audits), <code>concise=True</code> (zero-filler brevity), and 1-shot <code>MAX_TOKENS</code> thinking-starvation recovery to <code>65536</code>.</li>
+      <li><strong>Async streaming &amp; structured checkpoints:</strong> Use <code>api_brain_start</code>, <code>api_brain_poll</code>, and <code>api_brain_cancel</code>. Early stops run cache-preserving full-depth wrap-ups, and <code>resume_task_id</code> replays structured multi-turn history verbatim.</li>
+      <li><strong>9 exposed MCP tools:</strong> <code>api_brain_run</code>, <code>api_brain_start</code>, <code>api_brain_poll</code>, <code>api_brain_cancel</code>, <code>api_brain_session_pin</code>, <code>api_brain_turn_stats</code>, <code>api_brain_status</code>, <code>api_brain_set_budget</code>, <code>api_brain_ping</code>.</li>
+      <li><strong>Cross-OS keys &amp; state:</strong> Accepts <code>GEMINI_API_KEY</code> or <code>API_BRAIN_GEMINI_API_KEY</code> (<code>AQ.</code> and <code>AIza...</code>), or falls back to macOS Keychain (<code>antigravity-api-brain-gemini</code>). Standalone wheel installs persist state under <code>${XDG_DATA_HOME:-~/.local/share}/autobot-api-brain</code>.</li>
+    </ul>
+
+    <footer>
+      <span>Official MCP Registry ID: <code>io.github.demeyer1/api-brain-mcp</code></span>
+      <span><a href="./">Overview</a> &middot; <a href="./opensky-vs-autobot-gemini.html">vs. Opensky</a> &middot; <a href="https://github.com/demeyer1/autobot-gemini/blob/main/mcp_servers/api-brain-mcp/README.md">Full README</a></span>
+    </footer>
+  </main>
+</body>
+</html>

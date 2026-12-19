@@ -7,6 +7,9 @@ on:
   pull_request:
     branches: ["main"]
 
+permissions:
+  contents: read
+
 jobs:
   privacy-and-tests:
     runs-on: macos-latest
@@ -47,6 +50,15 @@ jobs:
           cd mcp_servers/api-brain-mcp
           python3 -m pytest -q -p no:cacheprovider test_api_brain.py
 
+      - name: Verify api-brain-mcp wheel build & CLI entrypoint
+        run: |
+          python3 -m pip install build
+          python3 -m build --wheel --outdir "${{ runner.temp }}/dist" mcp_servers/api-brain-mcp
+          python3 -m venv "${{ runner.temp }}/wheel-venv"
+          "${{ runner.temp }}/wheel-venv/bin/pip" install --quiet "${{ runner.temp }}/dist/"*.whl
+          "${{ runner.temp }}/wheel-venv/bin/autobot-api-brain-mcp" --version | grep -qx "$(tr -d '\n' < VERSION)"
+          API_BRAIN_DB_PATH="${{ runner.temp }}/smoke.db" "${{ runner.temp }}/wheel-venv/bin/autobot-api-brain-mcp" --status | grep -q '"code_stale": false'
+
       - name: Run orcaslicer-mcp offline pytest suite
         run: |
           cd mcp_servers/orcaslicer-mcp
@@ -68,3 +80,38 @@ jobs:
           HOME="$FAKE_HOME" python3 deploy/install_or_upgrade.py --rollback --unlock
           grep -q 'custom-db' "$FAKE_HOME/.gemini/config/mcp_config.json"
           ! grep -q 'BEGIN AUTOBOT-GEMINI' "$FAKE_HOME/.gemini/config/GEMINI.md"
+
+  linux-mcp-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install api-brain-mcp dependencies
+        run: |
+          python3 -m pip install --upgrade pip build
+          python3 -m pip install -r mcp_servers/api-brain-mcp/requirements.lock pytest
+
+      - name: Run api-brain-mcp pytest & Linux shell tool test
+        env:
+          API_BRAIN_DB_PATH: ${{ runner.temp }}/ledger.db
+          API_BRAIN_CHECKPOINTS_DIR: ${{ runner.temp }}/ckpts
+          API_BRAIN_JOBS_DIR: ${{ runner.temp }}/jobs
+          API_BRAIN_GEMINI_API_KEY: dummy-ci-key
+        run: |
+          cd mcp_servers/api-brain-mcp
+          python3 -m pytest -q -p no:cacheprovider test_api_brain.py
+          python3 -c 'import tools_local; r = tools_local.tool_run_command("echo ubuntu-ok"); assert r.get("exit_code") == 0 and "ubuntu-ok" in r.get("stdout", ""), r'
+
+      - name: Verify wheel + sdist build & CLI entrypoint on Linux
+        run: |
+          python3 -m build --outdir "${{ runner.temp }}/dist" mcp_servers/api-brain-mcp
+          python3 -m venv "${{ runner.temp }}/wheel-venv"
+          "${{ runner.temp }}/wheel-venv/bin/pip" install --quiet "${{ runner.temp }}/dist/"*.whl
+          "${{ runner.temp }}/wheel-venv/bin/autobot-api-brain-mcp" --version | grep -qx "$(tr -d '\n' < VERSION)"
+          API_BRAIN_DB_PATH="${{ runner.temp }}/smoke.db" "${{ runner.temp }}/wheel-venv/bin/autobot-api-brain-mcp" --status | grep -q '"code_stale": false'
