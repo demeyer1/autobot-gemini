@@ -3908,6 +3908,10 @@ def test_v230_cua_subagent_uses_neon_xhigh_and_64k_tool_output_cap(tmp_path: Pat
 
     assert tools_local.MAX_TOOL_OUTPUT_CHARS == 64_000
 
+    fake_agy = tmp_path / "fake_agy"
+    fake_agy.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    monkeypatch.setattr(tools_local, "AGY_BIN", str(fake_agy))
+
     captured_cmd = []
 
     def fake_run(cmd, *, cwd, env, timeout_sec, cancel_event=None):
